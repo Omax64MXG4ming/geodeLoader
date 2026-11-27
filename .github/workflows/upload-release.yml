@@ -1,8 +1,6 @@
-# Update the loader version on the Index
 name: Upload Release Info
 
 on:
-  # trigger when a new release is released
   release:
     types:
       - published
@@ -13,6 +11,7 @@ jobs:
   publish:
     name: Upload Release Info
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -26,12 +25,15 @@ jobs:
             const releases = await github.rest.repos.listReleases({
               owner: "${{ github.repository_owner }}",
               repo: "${{ github.event.repository.name }}",
-              per_page: 2
+              per_page: 10
             });
 
-            const release = releases.data.find((r) => r.tag_name != "nightly");
+            const release = releases.data.find(
+              (r) => r.tag_name !== "nightly" && !r.draft
+            );
+
             if (!release) {
-              throw new Error("Could not identify a non nightly release");
+              throw new Error("Could not identify a published release");
             }
 
             core.setOutput("PRERELEASE", release.prerelease);
@@ -39,21 +41,25 @@ jobs:
 
       - name: Generate release data
         id: release-data
-        run: python ${{ github.workspace }}/.github/scripts/parse-release.py
+        run: python .github/scripts/parse-release.py
 
-      - name: Create release
+      - name: Upload release information
         shell: bash
         run: |
-          CODE=`curl -d '{"prerelease": ${{ steps.fetch-release.outputs.PRERELEASE }}, "commit_hash": "${{ github.sha }}", "tag": "${{ steps.fetch-release.outputs.TAG }}", "gd": ${{ steps.release-data.outputs.PLATFORM_INFO }}}' \
+          CODE=$(curl -d '{
+            "prerelease": ${{ steps.fetch-release.outputs.PRERELEASE }},
+            "commit_hash": "${{ github.sha }}",
+            "tag": "${{ steps.fetch-release.outputs.TAG }}",
+            "gd": ${{ steps.release-data.outputs.PLATFORM_INFO }}
+          }' \
             --write-out "%{http_code}" \
             --silent \
             --output /dev/null \
             -H "Content-Type: application/json" \
             -H "Authorization: Bearer ${{ secrets.GEODE_INDEX_TOKEN }}" \
-            "https://api.geode-sdk.org/v1/loader/versions"`
+            "https://api.geode-sdk.org/v1/loader/versions")
 
-          if [ $CODE != "204" ]
-          then
+          if [ "$CODE" != "204" ]; then
             echo "Request failed with response $CODE"
             exit 1
           fi
