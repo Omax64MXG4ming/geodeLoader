@@ -1,5 +1,9 @@
 # Geode Changelog
 
+## v6.0.0 v2(Neo PS Loader Fix)
+* The data to be inserted in game_version.txt has been changed to Only "42"
+* changed Save Path for Data and Mods Extract to Local user in Android
+
 ## v6.0.0
  * Add support for const functions for event export macro (b9cf709ef)
  * Fix intel macOS crash
