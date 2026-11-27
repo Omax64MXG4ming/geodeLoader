@@ -257,25 +257,31 @@ jobs:
 
           zip -r "../../resources.zip" resources
 
-      - name: Update development release
-        uses: andelf/nightly-release@main
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          tag_name: nightly
-          name: Development Release
-          body: |
-            Geode development build for commit ${{ github.sha }}.
+- name: Publish Nightly
+  if: github.ref == 'refs/heads/main'
+  uses: softprops/action-gh-release@v2
+  with:
+    tag_name: nightly
+    name: Geode Loader Nightly
+    prerelease: true
+    make_latest: false
+    overwrite_files: true
+    concurrency:
+  group: geode-nightly
+  cancel-in-progress: true
+    files: |
+      release/geode-${{ steps.commit.outputs.hash }}-android32.zip
+      release/geode-${{ steps.commit.outputs.hash }}-android64.zip
+      release/geode-${{ steps.commit.outputs.hash }}-win.zip
+      release/geode-${{ steps.commit.outputs.hash }}-ios.zip
+      release/resources.zip
+      
+- name: Get commit hash
+  id: commit
+  run: |
+    echo "hash=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
 
-            Supported platforms:
-            - Android32
-            - Android64
-            - Windows64
-            - iOS
-          files: |
-            ./geode-installer-${{ steps.ref.outputs.hash }}-win.exe
-            ./geode-${{ steps.ref.outputs.hash }}-win.zip
-            ./geode-${{ steps.ref.outputs.hash }}-android32.zip
-            ./geode-${{ steps.ref.outputs.hash }}-android64.zip
-            ./geode-${{ steps.ref.outputs.hash }}-ios.zip
-            ./resources.zip
+  - name: Update nightly tag
+  if: github.ref == 'refs/heads/main'
+  run: |
+    git push --force origin HEAD:refs/tags/nightly
