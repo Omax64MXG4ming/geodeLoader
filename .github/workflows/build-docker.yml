@@ -2,7 +2,9 @@ name: Build Binaries
 
 on:
   workflow_dispatch:
+
   pull_request:
+
   push:
     branches:
       - '**'
@@ -36,11 +38,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Extract commit hash
         id: commit
+        shell: bash
         run: |
-          echo "hash=$(git describe --always --dirty)" >> "$GITHUB_OUTPUT"
+          echo "hash=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -149,23 +154,34 @@ jobs:
 
   publish:
     name: Publish nightly
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+
     needs:
       - build
       - installers
 
     if: github.ref == 'refs/heads/main'
 
+    concurrency:
+      group: geode-nightly
+      cancel-in-progress: false
+
+    permissions:
+      contents: write
+      actions: read
+
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Declare version variables
         id: ref
         shell: bash
         run: |
           echo "version=$(cat VERSION | xargs)" >> "$GITHUB_OUTPUT"
-          echo "hash=$(git rev-parse --short "$GITHUB_SHA")" >> "$GITHUB_OUTPUT"
+          echo "hash=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Download Windows binaries
         uses: actions/download-artifact@v4
@@ -197,20 +213,28 @@ jobs:
           name: geode-installer-win
           path: artifacts/geode-installer-win
 
+      - name: Prepare release directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release
+
       - name: Prepare installer filename
         shell: bash
         run: |
           set -euo pipefail
 
-          mv artifacts/geode-installer-win/geode-installer-win.exe \
-            "geode-installer-${{ steps.ref.outputs.hash }}-win.exe"
+          cp artifacts/geode-installer-win/geode-installer-win.exe \
+            "release/geode-installer-${{ steps.ref.outputs.hash }}-win.exe"
 
       - name: Zip Windows artifacts
+        shell: bash
         run: |
           set -euo pipefail
+
           cd artifacts/geode-win
 
-          zip -j "../../geode-${{ steps.ref.outputs.hash }}-win.zip" \
+          zip -j "../../release/geode-${{ steps.ref.outputs.hash }}-win.zip" \
             XInput1_4.dll \
             Geode.dll \
             GeodeUpdater.exe \
@@ -218,27 +242,33 @@ jobs:
             Geode.pdb
 
       - name: Zip Android32 artifacts
+        shell: bash
         run: |
           set -euo pipefail
+
           cd artifacts/geode-android32
 
-          zip -j "../../geode-${{ steps.ref.outputs.hash }}-android32.zip" \
+          zip -j "../../release/geode-${{ steps.ref.outputs.hash }}-android32.zip" \
             Geode.android32.so
 
       - name: Zip Android64 artifacts
+        shell: bash
         run: |
           set -euo pipefail
+
           cd artifacts/geode-android64
 
-          zip -j "../../geode-${{ steps.ref.outputs.hash }}-android64.zip" \
+          zip -j "../../release/geode-${{ steps.ref.outputs.hash }}-android64.zip" \
             Geode.android64.so
 
       - name: Zip iOS artifacts
+        shell: bash
         run: |
           set -euo pipefail
+
           cd artifacts/geode-ios
 
-          zip -j "../../geode-${{ steps.ref.outputs.hash }}-ios.zip" \
+          zip -j "../../release/geode-${{ steps.ref.outputs.hash }}-ios.zip" \
             Geode.ios.dylib
 
       - name: Zip resources
@@ -255,33 +285,50 @@ jobs:
             exit 1
           fi
 
-          zip -r "../../resources.zip" resources
+          zip -r "$GITHUB_WORKSPACE/release/resources.zip" resources
 
-- name: Publish Nightly
-  if: github.ref == 'refs/heads/main'
-  uses: softprops/action-gh-release@v2
-  with:
-    tag_name: nightly
-    name: Geode Loader Nightly
-    prerelease: true
-    make_latest: false
-    overwrite_files: true
-    concurrency:
-  group: geode-nightly
-  cancel-in-progress: true
-    files: |
-      release/geode-${{ steps.commit.outputs.hash }}-android32.zip
-      release/geode-${{ steps.commit.outputs.hash }}-android64.zip
-      release/geode-${{ steps.commit.outputs.hash }}-win.zip
-      release/geode-${{ steps.commit.outputs.hash }}-ios.zip
-      release/resources.zip
-      
-- name: Get commit hash
-  id: commit
-  run: |
-    echo "hash=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Verify release files
+        shell: bash
+        run: |
+          set -euo pipefail
 
-  - name: Update nightly tag
-  if: github.ref == 'refs/heads/main'
-  run: |
-    git push --force origin HEAD:refs/tags/nightly
+          ls -lh release/
+
+          test -f "release/geode-${{ steps.ref.outputs.hash }}-android32.zip"
+          test -f "release/geode-${{ steps.ref.outputs.hash }}-android64.zip"
+          test -f "release/geode-${{ steps.ref.outputs.hash }}-win.zip"
+          test -f "release/geode-${{ steps.ref.outputs.hash }}-ios.zip"
+          test -f "release/resources.zip"
+          test -f "release/geode-installer-${{ steps.ref.outputs.hash }}-win.exe"
+
+      - name: Delete previous Nightly release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          if gh release view nightly >/dev/null 2>&1; then
+            gh release delete nightly --yes
+          fi
+
+      - name: Update nightly tag
+        shell: bash
+        run: |
+          git push --force origin \
+            "$GITHUB_SHA:refs/tags/nightly"
+
+      - name: Publish Nightly
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: nightly
+          target_commitish: ${{ github.sha }}
+          name: Geode Loader Nightly
+          prerelease: true
+          make_latest: false
+          generate_release_notes: false
+          files: |
+            release/geode-${{ steps.ref.outputs.hash }}-android32.zip
+            release/geode-${{ steps.ref.outputs.hash }}-android64.zip
+            release/geode-${{ steps.ref.outputs.hash }}-win.zip
+            release/geode-${{ steps.ref.outputs.hash }}-ios.zip
+            release/resources.zip
+            release/geode-installer-${{ steps.ref.outputs.hash }}-win.exe
