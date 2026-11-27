@@ -8,6 +8,10 @@
 <p align="center"><b>Geode</b> is a <a href="https://store.steampowered.com/app/322170/Geometry_Dash/">Geometry Dash</a> <b>mod loader</b> and <b>modding SDK</b> with a modern approach towards mod development.</p>
 
 ### Tts this is for Neo PS Launcher for Fix Mods Download fix
+* Obviously Is Modified Geode Loader Mod Internal .so for Android only
+* and Changed classes.dex values, for distinct Loader .so get
+
+# Get Real [Goede SDK Loader](https://github.com/geode-sdk/geode)
 ## Why Geode?
 
 Unlike previous mod loaders, which merely inject the DLLs and let devs handle the rest, Geode aims to be a more comprehensive project that provides all the tools needed for creating mods in one package.
