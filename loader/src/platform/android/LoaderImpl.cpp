@@ -28,29 +28,30 @@ asp::fs::Path getInternalDir() {
 }
 
 std::string Loader::Impl::getGameVersion() {
+    constexpr int TARGET_VERSION_CODE = 42;
+    constexpr std::string_view TARGET_GD_VERSION = "2.2091";
+
     if (m_gdVersion.empty()) {
-        auto res = asp::fs::readToString(getInternalDir() / "game_version.txt");
-        if (!res) {
-            // probably on an older launcher
-            return m_gdVersion;
-        }
+        auto versionFile = getInternalDir() / "game_version.txt";
 
-        int versionCode = utils::numFromString<int>(res.unwrap()).unwrapOr(0);
+        // Always write Geometry Dash 2.2091 (version code 42)
+        auto writeResult = asp::fs::write(
+            versionFile,
+            std::string("42")
+        );
 
-        switch (versionCode) {
-            case 37: m_gdVersion = "2.200"; break;
-            case 38: m_gdVersion = "2.205"; break;
-            case 39: m_gdVersion = "2.206"; break;
-            case 40: m_gdVersion = "2.2074"; break;
-            case 41: m_gdVersion = "2.2081"; break;
-            case 42: m_gdVersion = "2.209"; break;
-            case 43: m_gdVersion = "2.2091"; break;
-            default: m_gdVersion = std::to_string(versionCode);
+        if (!writeResult) {
+            log::warn(
+                "Unable to write game_version.txt: {}",
+                writeResult.unwrapErr()
+            );
         }
+        // Force the version regardless of the file contents
+        m_gdVersion = std::string(TARGET_GD_VERSION);
     }
-
     return m_gdVersion;
 }
+
 
 bool Loader::Impl::userTriedToLoadDLLs() const {
     return false;
