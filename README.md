@@ -7,7 +7,7 @@
 
 <p align="center"><b>Geode</b> is a <a href="https://store.steampowered.com/app/322170/Geometry_Dash/">Geometry Dash</a> <b>mod loader</b> and <b>modding SDK</b> with a modern approach towards mod development.</p>
 
-### Tts this is for Neo PS Launcher for Fix Mods Download fix
+### this is for Neo PS Launcher for Fix Mods Download fix
 * Obviously Is Modified Geode Loader Mod Internal .so for Android only
 * and Changed classes.dex values, for distinct Loader .so get
 
@@ -41,16 +41,16 @@ class $modify(MenuLayer) {
 
 This code modifies what happens when the "News" button is clicked on the home scene in Geometry Dash, showing a custom popup.
 
-## Documentation
+## Geode Documentation
 
 Detailed documentation, tutorials, and installation instructions on using Geode can be found [here](https://docs.geode-sdk.org).
 
 New to modding GD? Geode's documentation also comes with a handy [tutorial book](https://docs.geode-sdk.org/#/handbook/chap0) that explains all the basics of GD modding!
 
-## Contribution
+## Geode Contribution
 
 You can contribute to Geode by opening a [Pull Request](https://github.com/geode-sdk/geode/pulls)! Please follow the contribution guidelines.
 
-## Questions, help, etc.
+## Geode Questions, help, etc.
 
 If you have any further questions, need help, or just want to share your love for catgirls, be sure to join [our Discord server](https://discord.gg/9e43WMKzhp)!
