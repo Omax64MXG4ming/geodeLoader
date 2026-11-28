@@ -971,33 +971,69 @@ ServerFuture<ServerLoaderVersion> server::getLoaderVersion(std::string tag, bool
     co_return Err(parseServerError(response));
 }
 
-ServerFuture<ServerLoaderVersion> server::getLatestLoaderVersion(bool useCache) {
+ServerFuture<ServerLoaderVersion> server::getLatestLoaderVersion(
+    std::string channel,
+    bool useCache
+) {
     ARC_FRAME();
+
+    // Normalize channel
+    if (channel == "stable") {
+        channel = "latest";
+    }
+    else if (channel == "pre-releases" || channel == "Pre-Releases") {
+        channel = "nightly";
+    }
+
+    // Only allow supported channels
+    if (channel != "latest" && channel != "nightly") {
+        co_return Err(ServerError(
+            400,
+            "Invalid loader channel '{}'",
+            channel
+        ));
+    }
+
+    // Cache is separated by channel
     if (useCache) {
-        co_return co_await getCache<getLatestLoaderVersion>().get();
+        co_return co_await getCache<getLatestLoaderVersion>()
+            .get(channel);
     }
 
     auto req = web::WebRequest();
     req.userAgent(getServerUserAgent());
+
     auto response = co_await req.get(
-        formatServerURL("/loader/versions/latest?gd={}&platform={}",
+        formatServerURL(
+            "/loader/versions/{}/?gd={}&platform={}",
+            channel,
             Loader::get()->getGameVersion(),
             GEODE_PLATFORM_SHORT_IDENTIFIER_NOARCH
         )
     );
 
     if (response.ok()) {
-        // Parse payload
         auto payload = parseServerPayload(response);
+
         if (!payload) {
             co_return Err(std::move(payload).unwrapErr());
         }
-        auto ver = ServerLoaderVersion::parse(std::move(payload).unwrap());
+
+        auto ver = ServerLoaderVersion::parse(
+            std::move(payload).unwrap()
+        );
+
         if (!ver) {
-            co_return Err(ServerError(response.code(), "Unable to parse response: {}", ver.unwrapErr()));
+            co_return Err(ServerError(
+                response.code(),
+                "Unable to parse response: {}",
+                ver.unwrapErr()
+            ));
         }
+
         co_return Ok(std::move(ver).unwrap());
     }
+
     co_return Err(parseServerError(response));
 }
 
