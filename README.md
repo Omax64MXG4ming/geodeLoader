@@ -11,6 +11,7 @@
 * Obviously Is Modified Geode Loader Mod Internal .so for Android only
 * and Changed classes.dex values, for distinct Loader .so get
 
+
 # Get Real [Goede SDK Loader](https://github.com/geode-sdk/geode)
 ## Why Geode?
 
@@ -54,3 +55,52 @@ You can contribute to Geode by opening a [Pull Request](https://github.com/geode
 ## Geode Questions, help, etc.
 
 If you have any further questions, need help, or just want to share your love for catgirls, be sure to join [our Discord server](https://discord.gg/9e43WMKzhp)!
+
+# Neo PS API BackEnd for Releases
+```php
+    if ($prerelease) {
+
+        // Nightly release
+        $release = githubRequest(
+            '/repos/' . GITHUB_OWNER . '/' . GITHUB_REPO .
+            '/releases/tags/nightly'
+        );
+
+        if (
+            !isset($release['tag_name']) ||
+            $release['tag_name'] !== 'nightly' ||
+            !empty($release['draft'])
+        ) {
+            apiError('Missing nightly release', 404);
+        }
+
+        $tag = 'nightly';
+
+        // Get version from repository VERSION
+        $version = getRepositoryVersion($tag);
+
+    } else {
+
+        // Latest stable release
+        $release = githubRequest(
+            '/repos/' . GITHUB_OWNER . '/' . GITHUB_REPO .
+            '/releases/latest'
+        );
+
+        if (
+            !isset($release['tag_name']) ||
+            !empty($release['prerelease']) ||
+            !empty($release['draft'])
+        ) {
+            apiError('Missing stable release', 404);
+        }
+
+        $tag = $release['tag_name'];
+
+        $version = preg_replace('/^v/i', '', $tag);
+
+        if (!is_string($version) || $version === '') {
+            apiError('Invalid stable version', 502);
+        }
+    }
+```
