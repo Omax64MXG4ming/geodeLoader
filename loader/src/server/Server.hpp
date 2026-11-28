@@ -206,10 +206,15 @@ namespace server {
     ServerFuture<ServerModUpdateAllCheck> batchedCheckUpdates(std::vector<std::string> const& batch);
     ServerFuture<ServerModUpdateAllCheck> checkAllUpdates(bool useCache = true);
 
-    ServerFuture<ServerLoaderVersion> getLoaderVersion(std::string tag, bool useCache = true);
-    ServerFuture<ServerLoaderVersion> getLatestLoaderVersion(
+ServerFuture<ServerLoaderVersion> getLoaderVersion(
+    std::string tag,
+    bool useCache = true
+);
+
+ServerFuture<ServerLoaderVersion> getLatestLoaderVersion(
     std::string channel = "latest",
     bool useCache = true
 );
-    void clearServerCaches(bool clearGlobalCaches = false);
+
+void clearServerCaches(bool clearGlobalCaches = false);
 }
