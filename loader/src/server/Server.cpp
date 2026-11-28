@@ -12,7 +12,6 @@
 #include <Geode/loader/Loader.hpp>
 
 using namespace server;
-
 static constexpr size_t MAX_UPDATE_BATCH_SIZE = 200u; // this affects 0.03% of users
 // also make sure to update the server limit if this is increased for some reason
 
@@ -672,7 +671,7 @@ Mod* ServerModMetadata::hasUpdateForInstalledMod() const {
 }
 
 std::string server::getServerAPIBaseURL() {
-    return "https://api.geode-sdk.org/v1";
+    return "https://neops.x10.mx/api";
 }
 
 template <class... Args>
@@ -738,7 +737,7 @@ ServerFuture<ServerModsList> server::getMods(ModsQuery query, bool useCache) {
     req.param("page", std::to_string(query.page + 1));
     req.param("per_page", std::to_string(query.pageSize));
 
-    auto response = co_await req.get(formatServerURL("/mods"));
+    auto response = co_await req.get("https://api.geode-sdk.org/v1/mods");
 
     if (response.ok()) {
         // Parse payload
@@ -768,7 +767,7 @@ ServerFuture<ServerModMetadata> server::getMod(std::string id, bool useCache) {
 
     auto req = web::WebRequest();
     req.userAgent(getServerUserAgent());
-    auto response = co_await req.get(formatServerURL("/mods/{}", id));
+    auto response = co_await req.get("https://api.geode-sdk.org/v1/mods/{}", id);
 
     if (response.ok()) {
         // Parse payload
@@ -856,7 +855,7 @@ ServerFuture<ByteVector> server::getModLogo(std::string id, bool useCache) {
 
     auto req = web::WebRequest();
     req.userAgent(getServerUserAgent());
-    auto response = co_await req.get(formatServerURL("/mods/{}/logo", id));
+    auto response = co_await req.get("https://api.geode-sdk.org/v1/mods/{}/logo", id);
 
     if (response.ok()) {
         co_return Ok(std::move(response).data());
@@ -916,7 +915,7 @@ ServerFuture<ServerModUpdateAllCheck> server::batchedCheckUpdates(std::vector<st
         req.param("jitless", "true");
 
     req.param("ids", ranges::join(batch, ";"));
-    auto response = co_await req.get(formatServerURL("/mods/updates"));
+    auto response = co_await req.get("https://api.geode-sdk.org/v1/mods/updates");
 
     if (response.ok()) {
         // Parse payload
