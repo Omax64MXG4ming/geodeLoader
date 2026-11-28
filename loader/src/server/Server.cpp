@@ -798,6 +798,77 @@ ServerFuture<ServerModMetadata> server::getMod(std::string id, bool useCache) {
     co_return Err(parseServerError(response));
 }
 
+ServerFuture<ServerModVersion> server::getModVersion(
+    std::string id,
+    ModVersion version,
+    bool useCache
+) {
+    ARC_FRAME();
+
+    if (useCache) {
+        auto& cache = getCache<getModVersion>();
+
+        co_return co_await cache.get(
+            std::move(id),
+            std::move(version)
+        );
+    }
+
+    auto req = web::WebRequest();
+    req.userAgent(getServerUserAgent());
+
+    std::string versionURL;
+
+    std::visit(makeVisitor {
+        [&](ModVersionLatest const&) {
+            versionURL = "latest";
+        },
+        [&](ModVersionMajor const& ver) {
+            versionURL = "latest";
+            req.param("major", std::to_string(ver.major));
+        },
+        [&](ModVersionSpecific const& ver) {
+            versionURL = ver.toNonVString();
+        },
+    }, version);
+
+    auto response = co_await req.get(
+        formatServerURL(
+            "/mods/{}/versions/{}?gd={}&platforms={}",
+            id,
+            versionURL,
+            Loader::get()->getGameVersion(),
+            GEODE_PLATFORM_SHORT_IDENTIFIER
+        )
+    );
+
+    if (response.ok()) {
+        auto payload = parseServerPayload(response);
+
+        if (!payload) {
+            co_return Err(payload.unwrapErr());
+        }
+
+        auto result = ServerModVersion::parse(
+            std::move(payload).unwrap()
+        );
+
+        if (!result) {
+            co_return Err(ServerError(
+                response.code(),
+                "Unable to parse response: {}",
+                result.unwrapErr()
+            ));
+        }
+
+        co_return Ok(std::move(result).unwrap());
+    }
+
+    co_return Err(parseServerError(response));
+}
+
+
+
 ServerFuture<ByteVector> server::getModLogo(std::string id, bool useCache) {
     ARC_FRAME();
 
@@ -1040,6 +1111,7 @@ ServerFuture<ServerLoaderVersion> server::getLatestLoaderVersion(
 void server::clearServerCaches(bool clearGlobalCaches) {
     getCache<&getMods>().clear();
     getCache<&getMod>().clear();
+    getCache<&getModVersion>().clear();
     getCache<&getModLogo>().clear();
 
     getCache<&getLoaderVersion>().clear();
