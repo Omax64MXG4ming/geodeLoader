@@ -737,7 +737,9 @@ ServerFuture<ServerModsList> server::getMods(ModsQuery query, bool useCache) {
     req.param("page", std::to_string(query.page + 1));
     req.param("per_page", std::to_string(query.pageSize));
 
-    auto response = co_await req.get("https://api.geode-sdk.org/v1/mods");
+    auto response = co_await req.get(
+    fmt::format("https://api.geode-sdk.org/v1/mods")
+    );
 
     if (response.ok()) {
         // Parse payload
@@ -767,7 +769,9 @@ ServerFuture<ServerModMetadata> server::getMod(std::string id, bool useCache) {
 
     auto req = web::WebRequest();
     req.userAgent(getServerUserAgent());
-    auto response = co_await req.get("https://api.geode-sdk.org/v1/mods/{}", id);
+auto response = co_await req.get(
+    fmt::format("https://api.geode-sdk.org/v1/mods/{}", id)
+);
 
     if (response.ok()) {
         // Parse payload
@@ -786,83 +790,63 @@ ServerFuture<ServerModMetadata> server::getMod(std::string id, bool useCache) {
     co_return Err(parseServerError(response));
 }
 
-ServerFuture<ServerModVersion> server::getModVersion(std::string id, ModVersion version, bool useCache) {
+ServerFuture<ServerModMetadata> server::getMod(std::string id, bool useCache) {
     ARC_FRAME();
+
     if (useCache) {
-        auto& cache = getCache<getModVersion>();
-
-        auto cachedRequest = co_await cache.get(std::move(id), std::move(version));
-        co_return cachedRequest;
-
-        // TODO v5: is this needed
-
-        // // if mod installation was cancelled, remove it from cache and fetch again
-        // if (cachedRequest.isCancelled()) {
-        //     cache.remove(id, version);
-        //     return cache.get(id, version);
-        // } else {
-        //     return cachedRequest;
-        // }
+        co_return co_await getCache<getMod>().getSynchronized(std::move(id));
     }
 
     auto req = web::WebRequest();
     req.userAgent(getServerUserAgent());
 
-    std::string versionURL;
-    std::visit(makeVisitor {
-        [&](ModVersionLatest const&) {
-            versionURL = "latest";
-        },
-        [&](ModVersionMajor const& ver) {
-            versionURL = "latest";
-            req.param("major", std::to_string(ver.major));
-        },
-        [&](ModVersionSpecific const& ver) {
-            versionURL = ver.toNonVString();
-        },
-    }, version);
-
     auto response = co_await req.get(
-        formatServerURL(
-            "/mods/{}/versions/{}?gd={}&platforms={}",
-            id,
-            versionURL,
-            Loader::get()->getGameVersion(),
-            GEODE_PLATFORM_SHORT_IDENTIFIER
-    ));
+        fmt::format("https://api.geode-sdk.org/v1/mods/{}", id)
+    );
 
     if (response.ok()) {
-        // Parse payload
         auto payload = parseServerPayload(response);
+
         if (!payload) {
-            co_return Err(payload.unwrapErr());
+            co_return Err(std::move(payload).unwrapErr());
         }
-        // Parse response
-        auto list = ServerModVersion::parse(std::move(payload).unwrap());
+
+        auto list = ServerModMetadata::parse(std::move(payload).unwrap());
+
         if (!list) {
-            co_return Err(ServerError(response.code(), "Unable to parse response: {}", list.unwrapErr()));
+            co_return Err(ServerError(
+                response.code(),
+                "Unable to parse response: {}",
+                list.unwrapErr()
+            ));
         }
+
         co_return Ok(std::move(list).unwrap());
     }
+
     co_return Err(parseServerError(response));
 }
 
 ServerFuture<ByteVector> server::getModLogo(std::string id, bool useCache) {
     ARC_FRAME();
+
     if (useCache) {
         co_return co_await getCache<getModLogo>().get(std::move(id));
     }
 
     auto req = web::WebRequest();
     req.userAgent(getServerUserAgent());
-    auto response = co_await req.get("https://api.geode-sdk.org/v1/mods/{}/logo", id);
+
+    auto response = co_await req.get(
+        fmt::format("https://api.geode-sdk.org/v1/mods/{}/logo", id)
+    );
 
     if (response.ok()) {
         co_return Ok(std::move(response).data());
     }
+
     co_return Err(parseServerError(response));
 }
-
 ServerFuture<std::vector<ServerTag>> server::getTags(bool useCache) {
     ARC_FRAME();
     if (useCache) {
@@ -870,7 +854,9 @@ ServerFuture<std::vector<ServerTag>> server::getTags(bool useCache) {
     }
     auto req = web::WebRequest();
     req.userAgent(getServerUserAgent());
-    auto response = co_await req.get(formatServerURL("/detailed-tags"));
+    auto response = co_await req.get(
+    fmt::format("https://api.geode-sdk.org/v1/detailed-tags")
+    );
 
     if (response.ok()) {
         // Parse payload
@@ -915,7 +901,9 @@ ServerFuture<ServerModUpdateAllCheck> server::batchedCheckUpdates(std::vector<st
         req.param("jitless", "true");
 
     req.param("ids", ranges::join(batch, ";"));
-    auto response = co_await req.get("https://api.geode-sdk.org/v1/mods/updates");
+    auto response = co_await req.get(
+    fmt::format("https://api.geode-sdk.org/v1/mods/updates")
+    );
 
     if (response.ok()) {
         // Parse payload
