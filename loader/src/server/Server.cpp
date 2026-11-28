@@ -763,35 +763,6 @@ ServerFuture<ServerModsList> server::getMods(ModsQuery query, bool useCache) {
 
 ServerFuture<ServerModMetadata> server::getMod(std::string id, bool useCache) {
     ARC_FRAME();
-    if (useCache) {
-        co_return co_await getCache<getMod>().getSynchronized(std::move(id));
-    }
-
-    auto req = web::WebRequest();
-    req.userAgent(getServerUserAgent());
-auto response = co_await req.get(
-    fmt::format("https://api.geode-sdk.org/v1/mods/{}", id)
-);
-
-    if (response.ok()) {
-        // Parse payload
-        auto payload = parseServerPayload(response);
-        if (!payload) {
-            co_return Err(std::move(payload).unwrapErr());
-        }
-        // Parse response
-        auto list = ServerModMetadata::parse(std::move(payload).unwrap());
-        if (!list) {
-            co_return Err(ServerError(response.code(), "Unable to parse response: {}", list.unwrapErr()));
-        }
-        co_return Ok(std::move(list).unwrap());
-    }
-
-    co_return Err(parseServerError(response));
-}
-
-ServerFuture<ServerModMetadata> server::getMod(std::string id, bool useCache) {
-    ARC_FRAME();
 
     if (useCache) {
         co_return co_await getCache<getMod>().getSynchronized(std::move(id));
