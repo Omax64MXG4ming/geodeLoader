@@ -1042,7 +1042,9 @@ void server::clearServerCaches(bool clearGlobalCaches) {
     getCache<&getMod>().clear();
     getCache<&getModLogo>().clear();
 
-    // Only clear global caches if explicitly requested
+    getCache<&getLoaderVersion>().clear();
+    getCache<&getLatestLoaderVersion>().clear();
+
     if (clearGlobalCaches) {
         getCache<&getTags>().clear();
         getCache<&checkAllUpdates>().clear();
@@ -1056,5 +1058,7 @@ $on_mod(Loaded) {
         getCache<&server::getModLogo>().limit(size);
         getCache<&server::getTags>().limit(size);
         getCache<&server::checkAllUpdates>().limit(size);
+        getCache<&server::getLoaderVersion>().limit(size);
+getCache<&server::getLatestLoaderVersion>().limit(size);
     });
 }
