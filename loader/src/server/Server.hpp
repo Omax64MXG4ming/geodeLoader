@@ -207,7 +207,9 @@ namespace server {
     ServerFuture<ServerModUpdateAllCheck> checkAllUpdates(bool useCache = true);
 
     ServerFuture<ServerLoaderVersion> getLoaderVersion(std::string tag, bool useCache = true);
-    ServerFuture<ServerLoaderVersion> getLatestLoaderVersion(bool useCache = true);
-
+    ServerFuture<ServerLoaderVersion> getLatestLoaderVersion(
+    std::string channel = "latest",
+    bool useCache = true
+);
     void clearServerCaches(bool clearGlobalCaches = false);
 }
