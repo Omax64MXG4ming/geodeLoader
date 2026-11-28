@@ -671,7 +671,7 @@ Mod* ServerModMetadata::hasUpdateForInstalledMod() const {
 }
 
 std::string server::getServerAPIBaseURL() {
-    return "https://neops.x10.mx/api";
+    return "https://neops.x10.mx/api/loader/versions/";
 }
 
 template <class... Args>
