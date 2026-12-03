@@ -103,9 +103,6 @@ jobs:
             android64)
               test -f out/android64/Geode.android64.so
               ;;
-            ios)
-              test -f out/ios/Geode.ios.dylib
-              ;;
             win)
               test -f out/win/Geode.dll
               test -f out/win/GeodeUpdater.exe
@@ -198,12 +195,6 @@ jobs:
           name: geode-android64
           path: artifacts/geode-android64
 
-      - name: Download iOS binaries
-        uses: actions/download-artifact@v4
-        with:
-          name: geode-ios
-          path: artifacts/geode-ios
-
       - name: Download Windows installer
         uses: actions/download-artifact@v4
         with:
@@ -258,16 +249,6 @@ jobs:
           zip -j "../../release/geode-${{ steps.ref.outputs.hash }}-android64.zip" \
             Geode.android64.so
 
-      - name: Zip iOS artifacts
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          cd artifacts/geode-ios
-
-          zip -j "../../release/geode-${{ steps.ref.outputs.hash }}-ios.zip" \
-            Geode.ios.dylib
-
       - name: Zip resources
         shell: bash
         run: |
@@ -294,7 +275,6 @@ jobs:
           test -f "release/geode-${{ steps.ref.outputs.hash }}-android32.zip"
           test -f "release/geode-${{ steps.ref.outputs.hash }}-android64.zip"
           test -f "release/geode-${{ steps.ref.outputs.hash }}-win.zip"
-          test -f "release/geode-${{ steps.ref.outputs.hash }}-ios.zip"
           test -f "release/resources.zip"
           test -f "release/geode-installer-${{ steps.ref.outputs.hash }}-win.exe"
 
@@ -326,6 +306,5 @@ jobs:
             release/geode-${{ steps.ref.outputs.hash }}-android32.zip
             release/geode-${{ steps.ref.outputs.hash }}-android64.zip
             release/geode-${{ steps.ref.outputs.hash }}-win.zip
-            release/geode-${{ steps.ref.outputs.hash }}-ios.zip
             release/resources.zip
             release/geode-installer-${{ steps.ref.outputs.hash }}-win.exe
