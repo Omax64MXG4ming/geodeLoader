@@ -57,7 +57,7 @@ jobs:
             --output /dev/null \
             -H "Content-Type: application/json" \
             -H "Authorization: Bearer ${{ secrets.GEODE_INDEX_TOKEN }}" \
-            "https://api.geode-sdk.org/v1/loader/versions")
+            "https://neops.x10.mx/api/loader/versions/latest")
 
           if [ "$CODE" != "204" ]; then
             echo "Request failed with response $CODE"
