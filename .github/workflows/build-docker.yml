@@ -29,9 +29,6 @@ jobs:
           - platform: android64
             target: export-android64
 
-          - platform: ios
-            target: export-ios
-
           - platform: win
             target: export-win
 
