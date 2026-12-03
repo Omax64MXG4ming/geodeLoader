@@ -298,10 +298,10 @@ jobs:
         with:
           tag_name: nightly
           target_commitish: ${{ github.sha }}
-          name: Geode Loader Nightly
+          name: Geode Loader Version nightly
           prerelease: true
           make_latest: false
-          generate_release_notes: false
+          generate_release_notes: true
           files: |
             release/geode-${{ steps.ref.outputs.hash }}-android32.zip
             release/geode-${{ steps.ref.outputs.hash }}-android64.zip
