@@ -155,14 +155,16 @@ public:
 
     // @note Robtop Addition
     CCRect m_tTextureRect;
+#if defined(GEODE_IS_ANDROID) || defined(GEODE_IS_IOS)
+    // @note Robtop Addition
+    float m_unkFloat;
+#endif
     // @note Robtop Addition
     ccColor4B m_tQuadColor;
     // @note Robtop Addition
     GLushort m_uParticleIdx;
     // @note Robtop Addition
     GLubyte m_uOpacity;
-    // @note Robtop Addition
-    void* m_pUnk;
 
 public:
     /**
@@ -257,4 +259,3 @@ private:
 NS_CC_END
 
 #endif //__CC_PARTICLE_SYSTEM_QUAD_H__
-
