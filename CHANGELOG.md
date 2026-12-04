@@ -1,8 +1,15 @@
 # Geode Changelog
 
-## v6.0.0 v2(Neo PS Loader Fix)
-* The data to be inserted in game_version.txt has been changed to Only "42"
+## v6.1.0 v1 (Neo PS Loader Fix)
+* The data to be inserted in game_version.txt has been changed to Only "43"
 * changed Save Path for Data and Mods Extract to Local user in Android
+
+ * Add `ButtonBackgroundSprite` (#2341)
+ * Add templated `CCNode::getLayoutOptions<T>` (#2444)
+ * Fix `CommonFilter::Name` not allowing numbers for `TextInput` (9d36a85)
+ * Fix layouts of some cocos2d-x types (#2400)
+ * Migrate Geode UI to use more custom nodes (#2364, #2329)
+ * Update Turkish installer translations (#2399)
 
 ## v6.0.0
  * Add support for const functions for event export macro (b9cf709ef)
