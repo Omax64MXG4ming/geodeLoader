@@ -1,4 +1,3 @@
-// this is mostly copied from macos
 #include <crashlog.hpp>
 #include <crashlogUnix.hpp>
 
@@ -141,11 +140,8 @@ public:
 
         // Read saved registers from stack
         uint64_t new_fp, new_pc;
-
-        // X29
-        if (!memory->Read64(cfa - 16, &new_fp)) return false;
-        // X30
-        if (!memory->Read64(cfa - 8, &new_pc)) return false;
+        memory->Read64(cfa - 16, &new_fp); // X29
+        memory->Read64(cfa - 8, &new_pc);  // X30
 
         // Apply unwind
         regs->set_sp(cfa);
@@ -157,8 +153,11 @@ public:
         uint32_t cfa = sp + 0x80;
 
         uint32_t new_fp, new_pc;
-        if (!memory->Read32(cfa - 8, &new_fp)) return false;
-        if (!memory->Read32(cfa - 4, &new_pc)) return false;
+        memory->Read32(cfa - 4, &new_fp);
+        memory->Read32(cfa - 8, &new_pc);
+
+        // Thumb fix
+        new_pc |= 1;
 
         // Apply unwind
         regs->set_sp(cfa);
@@ -359,7 +358,7 @@ void CrashContext::writeInfo(Buffer& stream) {
     int reentrancy = s_reentrancy.load();
     if (reentrancy > 1) {
         stream.append("Note: The crash handler crashed while processing the real crash, so this log does not cover the real crash.\n"
-            "Please report this to OmaxMorales. (reentrancy: {})\n",
+            "Please report this to the Geode Team. (reentrancy: {})\n",
             reentrancy
         );
     }
