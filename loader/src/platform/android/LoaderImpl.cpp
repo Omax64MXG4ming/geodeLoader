@@ -4,40 +4,104 @@
 #include <asp/fs/fs.hpp>
 #include <jni.h>
 
+#include <string>
+#include <sys/stat.h>
+#include <unistd.h>
+#include <cerrno>
+
 using namespace geode::prelude;
 
-asp::fs::Path getInternalDir() {
-    std::string path = "/data/user/0/omarstudios.neo_launcher/files/";
+// Crear directorios recursivamente
+bool createDirectories(const std::string& path) {
+    std::string current;
 
+    for (size_t i = 0; i < path.size(); ++i) {
+        current += path[i];
+
+        if (path[i] == '/' && current.size() > 1) {
+            if (mkdir(current.c_str(), 0777) != 0 &&
+                errno != EEXIST) {
+                return false;
+            }
+        }
+    }
+
+    if (mkdir(path.c_str(), 0777) != 0 &&
+        errno != EEXIST) {
+        return false;
+    }
+
+    return access(path.c_str(), W_OK) == 0;
+}
+
+asp::fs::Path getInternalDir() {
+    std::string path =
+        "/data/user/0/omarstudios.neo_launcher/files/";
+
+    // Intentar obtener la ruta privada desde Java
     JniMethodInfo t;
-    if (JniHelper::getStaticMethodInfo(t, "com/geode/launcher/utils/GeodeUtils", "getInternalDirectory", "()Ljava/lang/String;")) {
-        jstring str = reinterpret_cast<jstring>(t.env->CallStaticObjectMethod(t.classID, t.methodID));
+
+    if (JniHelper::getStaticMethodInfo(
+        t,
+        "com/geode/launcher/utils/GeodeUtils",
+        "getInternalDirectory",
+        "()Ljava/lang/String;"
+    )) {
+        jstring str = reinterpret_cast<jstring>(
+            t.env->CallStaticObjectMethod(t.classID, t.methodID)
+        );
+
+        if (!t.env->ExceptionCheck() && str != nullptr) {
+            path = JniHelper::jstring2string(str);
+            t.env->DeleteLocalRef(str);
+        } else {
+            t.env->ExceptionClear();
+        }
+
         t.env->DeleteLocalRef(t.classID);
-        path = JniHelper::jstring2string(str);
-        t.env->DeleteLocalRef(str);
     } else {
         auto vm = JniHelper::getJavaVM();
+        JNIEnv* env = nullptr;
 
-        JNIEnv* env;
-        if (vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) == JNI_OK) {
+        if (vm->GetEnv(
+            reinterpret_cast<void**>(&env),
+            JNI_VERSION_1_6
+        ) == JNI_OK) {
             env->ExceptionClear();
         }
     }
 
-    return asp::fs::Path(path);
+    // Comprobar almacenamiento privado
+    if (createDirectories(path)) {
+        return asp::fs::Path(path);
+    }
+
+    log::warn("Internal directory unavailable. Trying external storage.");
+
+    // Ruta alternativa
+    std::string fallbackPath =
+        "/storage/emulated/0/Android/media/"
+        "omarstudios.neo_launcher/";
+
+    if (createDirectories(fallbackPath)) {
+        log::info("Using external directory: {}", fallbackPath);
+        return asp::fs::Path(fallbackPath);
+    }
+
+    log::error("Unable to access internal or external storage.");
+
+    return asp::fs::Path("");
 }
 
 std::string Loader::Impl::getGameVersion() {
-    constexpr int TARGET_VERSION_CODE = 42;
     constexpr std::string_view TARGET_GD_VERSION = "2.2091";
 
     if (m_gdVersion.empty()) {
         auto versionFile = getInternalDir() / "game_version.txt";
 
-        // Always write Geometry Dash 2.2091 (version code 42)
         auto writeResult = asp::fs::write(
             versionFile,
-            std::string("42")
+            std::string("43")
         );
 
         if (!writeResult) {
@@ -46,12 +110,12 @@ std::string Loader::Impl::getGameVersion() {
                 writeResult.unwrapErr()
             );
         }
-        // Force the version regardless of the file contents
+
         m_gdVersion = std::string(TARGET_GD_VERSION);
     }
+
     return m_gdVersion;
 }
-
 
 bool Loader::Impl::userTriedToLoadDLLs() const {
     return false;
@@ -65,17 +129,33 @@ std::string Loader::Impl::getLaunchCommand() const {
     std::string launchArgs;
 
     JniMethodInfo t;
-    if (JniHelper::getStaticMethodInfo(t, "com/geode/launcher/utils/GeodeUtils", "getLaunchArguments", "()Ljava/lang/String;")) {
-        jstring str = reinterpret_cast<jstring>(t.env->CallStaticObjectMethod(t.classID, t.methodID));
-        t.env->DeleteLocalRef(t.classID);
-        launchArgs = JniHelper::jstring2string(str);
-        t.env->DeleteLocalRef(str);
-    } else {
-        // this is also defined in utils, but this is a loader function and thus it can't access
-        auto vm = JniHelper::getJavaVM();
 
-        JNIEnv* env;
-        if (vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) == JNI_OK) {
+    if (JniHelper::getStaticMethodInfo(
+        t,
+        "com/geode/launcher/utils/GeodeUtils",
+        "getLaunchArguments",
+        "()Ljava/lang/String;"
+    )) {
+        jstring str = reinterpret_cast<jstring>(
+            t.env->CallStaticObjectMethod(t.classID, t.methodID)
+        );
+
+        if (!t.env->ExceptionCheck() && str != nullptr) {
+            launchArgs = JniHelper::jstring2string(str);
+            t.env->DeleteLocalRef(str);
+        } else {
+            t.env->ExceptionClear();
+        }
+
+        t.env->DeleteLocalRef(t.classID);
+    } else {
+        auto vm = JniHelper::getJavaVM();
+        JNIEnv* env = nullptr;
+
+        if (vm->GetEnv(
+            reinterpret_cast<void**>(&env),
+            JNI_VERSION_1_6
+        ) == JNI_OK) {
             env->ExceptionClear();
         }
     }
