@@ -102,7 +102,7 @@ namespace {
     std::string s_savedBaseDir;
 
     asp::fs::Path getBaseDir() {
-        std::string path = "/storage/emulated/0/Android/data/com.geode.launcher/files";
+        std::string path = "/storage/emulated/0/Android/data/omarstudios.neo_launcher/files";
 
         if (!s_savedBaseDir.empty()) {
             return asp::fs::Path(s_savedBaseDir);
@@ -134,7 +134,7 @@ asp::fs::Path dirs::getSaveDir() {
 asp::fs::Path dirs::getGeodeInternalDir() {
     static std::string cachedResult = [] {
         // incase the jni fails, default to this
-        std::string path = "/data/user/0/com.geode.launcher/files/";
+        std::string path = "/data/user/0/omarstudios.neo_launcher/files/";
 
         JniMethodInfo t;
         if (JniHelper::getStaticMethodInfo(t, "com/geode/launcher/utils/GeodeUtils", "getInternalDirectory", "()Ljava/lang/String;")) {
