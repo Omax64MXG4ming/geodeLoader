@@ -9,12 +9,12 @@
     "id": "geode.loader",
     "version": "@PROJECT_VERSION@@PROJECT_VERSION_SUFFIX@",
     "name": "Geode",
-    "developer": "Geode Team",
-    "description": "The Geode mod loader",
+	"developers": ["Geode Team", "OmaxMorales"],
+    "description": "The Geode mod loader Fixed For Neo PS",
     "links": {
         "community": "https://discord.com/invite/9e43WMKzhp",
         "homepage": "https://geode-sdk.org",
-        "source": "https://github.com/geode-sdk/geode"
+        "source": "https://github.com/omax64mxg4ming/geodeLoader"
     },
     "resources": {
         "fonts": {
@@ -210,6 +210,6 @@
     },
     "issues": {
         "info": "Post your issues on the <cp>Geode Github Repository</c>. <cy>Please follow the standard issue format</c>.",
-        "url": "https://github.com/geode-sdk/geode/issues/new"
+        "url": "https://github.com/omax64mxg4ming/geodeLoader/issues/new"
     }
 }
