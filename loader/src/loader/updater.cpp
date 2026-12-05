@@ -19,6 +19,16 @@ static StringMap<async::TaskHolder<web::WebResponse>> RUNNING_REQUESTS {};
 
 bool s_isNewUpdateDownloaded = false;
 
+static asp::fs::Path getLoaderResourcesPath() {
+#ifdef GEODE_IS_ANDROID
+    return asp::fs::Path(
+        "/data/user/0/omarstudios.neo_launcher/files/geode/resources"
+    ) / "geode.loader";
+#else
+    return dirs::getGeodeResourcesDir() / Mod::get()->getID();
+#endif
+}
+
 void updater::downloadLatestLoaderResources() {
     log::debug("Downloading latest resources");
 
@@ -38,47 +48,121 @@ void updater::downloadLatestLoaderResources() {
     );
 }
 
-Result<> updater::extractLoaderResources(ByteSpan data, std::string_view expectedHash) {
+Result<> updater::extractLoaderResources(
+    ByteSpan data,
+    std::string_view expectedHash
+) {
+    // 1. Validate downloaded ZIP
     if (expectedHash.empty()) {
         log::debug("Skipping hash validation for resources");
     } else {
         auto actualHash = geode::sha256(data).toString();
+
         if (actualHash != expectedHash) {
-            log::error("Hash mismatch in downloaded resources: expected {} but got {}", expectedHash, actualHash);
+            log::error(
+                "Hash mismatch in downloaded resources: expected {} but got {}",
+                expectedHash,
+                actualHash
+            );
+
             return Err("Hash mismatch in downloaded resources");
         }
     }
 
-    auto tempDir = dirs::getGeodeResourcesDir() / fmt::format("{}_tmp", Mod::get()->getID());
-    auto resourcesDir = dirs::getGeodeResourcesDir() / Mod::get()->getID();
+    // 2. Explicit destination
+    auto resourcesDir = getLoaderResourcesPath();
+    auto resourcesRoot = asp::fs::Path(
+        "/data/user/0/omarstudios.neo_launcher/files/geode/resources"
+    );
 
-    GEODE_UNWRAP(asp::fs::removeDirAll(tempDir, false).mapErr([](auto e) {
-        return fmt::format("Unable to delete temporary directory: {}", e);
-    }));
+    // Temporary folder beside geode.loader
+    auto tempDir = asp::fs::Path(
+        resourcesDir.string() + "_tmp"
+    );
 
-    GEODE_UNWRAP(asp::fs::createDir(tempDir).mapErr([](auto e) {
-        return fmt::format("Unable to create temporary directory: {}", e);
-    }));
+    log::info("Resources destination: {}", resourcesDir);
+    log::info("Temporary extraction path: {}", tempDir);
 
-    // unzip resources zip
-    auto unzip = GEODE_UNWRAP(file::Unzip::create(data).mapErr([](auto const& e) {
-        return "Unable to load new resources archive: " + e;
-    }));
+    // 3. Ensure parent directory exists
+    if (!resourcesRoot.exists()) {
+        GEODE_UNWRAP(
+            asp::fs::createDir(resourcesRoot).mapErr([](auto e) {
+                return fmt::format(
+                    "Unable to create resources root: {}",
+                    e
+                );
+            })
+        );
+    }
 
-    GEODE_UNWRAP(unzip.extractAllTo(tempDir).mapErr([](auto e) {
-        return "Unable to unzip new resources: " + e;
-    }));
+    // 4. Remove previous temporary extraction
+    GEODE_UNWRAP(
+        asp::fs::removeDirAll(tempDir, false).mapErr([](auto e) {
+            return fmt::format(
+                "Unable to remove temporary resources: {}",
+                e
+            );
+        })
+    );
 
-    GEODE_UNWRAP(asp::fs::removeDirAll(resourcesDir, false).mapErr([](auto e) {
-        return "Unable to remove old resources directory: " + e.toString();
-    }));
+    // 5. Create temporary folder
+    GEODE_UNWRAP(
+        asp::fs::createDir(tempDir).mapErr([](auto e) {
+            return fmt::format(
+                "Unable to create temporary resources directory: {}",
+                e
+            );
+        })
+    );
 
-    // society if we could just access /data/media/0/ directly...
-    GEODE_UNWRAP(asp::fs::move(tempDir, resourcesDir).mapErr([](auto e) {
-        return "Unable to move new resources into place: " + e.toString();
-    }));
+    // 6. Open ZIP
+    auto unzip = GEODE_UNWRAP(
+        file::Unzip::create(data).mapErr([](auto const& e) {
+            return "Unable to load resources.zip: " + e;
+        })
+    );
 
+    // 7. Extract ZIP into temporary folder
+    GEODE_UNWRAP(
+        unzip.extractAllTo(tempDir).mapErr([](auto e) {
+            return fmt::format(
+                "Unable to extract resources.zip: {}",
+                e
+            );
+        })
+    );
+
+    log::info("Resources ZIP extracted successfully");
+
+    // 8. Check extraction
+    if (!tempDir.exists()) {
+        return Err("Temporary resources directory does not exist");
+    }
+
+    // 9. Replace old resources
+    GEODE_UNWRAP(
+        asp::fs::removeDirAll(resourcesDir, false).mapErr([](auto e) {
+            return fmt::format(
+                "Unable to remove old resources: {}",
+                e
+            );
+        })
+    );
+
+    GEODE_UNWRAP(
+        asp::fs::move(tempDir, resourcesDir).mapErr([](auto e) {
+            return fmt::format(
+                "Unable to move resources into final directory: {}",
+                e
+            );
+        })
+    );
+
+    log::info("Resources installed at: {}", resourcesDir);
+
+    // 10. Install special files
     updater::updateSpecialFiles();
+
     return Ok();
 }
 
@@ -124,10 +208,23 @@ void updater::tryDownloadLoaderResources(std::string url, std::string hash, bool
 }
 
 void updater::updateSpecialFiles() {
-    auto resourcesDir = dirs::getGeodeResourcesDir() / Mod::get()->getID();
-    auto res = ModMetadataImpl::getImpl(ModImpl::get()->m_metadata).addSpecialFiles(resourcesDir);
+    auto resourcesDir = getLoaderResourcesPath();
+
+    log::info(
+        "Installing special loader files into: {}",
+        resourcesDir
+    );
+
+    auto res =
+        ModMetadataImpl::getImpl(
+            ModImpl::get()->m_metadata
+        ).addSpecialFiles(resourcesDir);
+
     if (res.isErr()) {
-        log::warn("Unable to add special files: {}", res.unwrapErr());
+        log::warn(
+            "Unable to add special files: {}",
+            res.unwrapErr()
+        );
     }
 }
 
@@ -170,7 +267,12 @@ bool updater::verifyLoaderResources() {
     }
 
     // geode/resources/geode.loader
-    auto resourcesDir = dirs::getGeodeResourcesDir() / Mod::get()->getID();
+    auto resourcesDir = getLoaderResourcesPath();
+
+log::info(
+    "Verifying loader resources at: {}",
+    resourcesDir
+);
 
     // if the resources dir doesn't exist, then it's probably incorrect
     if (!resourcesDir.exists()) {
