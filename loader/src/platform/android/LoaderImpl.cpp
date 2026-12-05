@@ -36,7 +36,7 @@ bool createDirectories(const std::string& path) {
 
 asp::fs::Path getInternalDir() {
     std::string path =
-        "/data/user/0/omarstudios.neo_launcher/files/";
+        "/data/data/omarstudios.neo_launcher/files/";
 
     // Intentar obtener la ruta privada desde Java
     JniMethodInfo t;
@@ -101,7 +101,7 @@ std::string Loader::Impl::getGameVersion() {
 
         auto writeResult = asp::fs::write(
             versionFile,
-            std::string("43")
+            std::string("42")
         );
 
         if (!writeResult) {
