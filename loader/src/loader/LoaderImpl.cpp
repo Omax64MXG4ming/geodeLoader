@@ -198,10 +198,6 @@ void Loader::Impl::updateResources(bool forceReload) {
     // on every texture reload
     CCFileUtils::get()->updatePaths();
 
-    auto modPath = (
-    dirs::getGeodeResourcesDir() / mod->getID()
-).string();
-
 auto paths = CCFileUtils::get()->getSearchPaths();
 
 if (std::find(paths.begin(), paths.end(), modPath) == paths.end()) {
