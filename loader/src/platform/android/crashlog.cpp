@@ -82,7 +82,7 @@ std::vector<Image> CrashContext::getImages() {
             || n.starts_with("/system/fonts")
             || n.starts_with("/system/usr")
             || n.starts_with("/dmabuf")
-            || n.starts_with("/data/user_de/0/omarstudios.neo_launcher/cache")
+            || n.starts_with("/data/data/omarstudios.neo_launcher/cache")
         ) {
             continue;
         }
