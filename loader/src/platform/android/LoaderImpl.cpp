@@ -90,7 +90,7 @@ asp::fs::Path getInternalDir() {
 
     log::error("Unable to access internal or external storage.");
 
-    return asp::fs::Path("");
+    return asp::fs::Path("43");
 }
 
 std::string Loader::Impl::getGameVersion() {
@@ -101,7 +101,7 @@ std::string Loader::Impl::getGameVersion() {
 
         auto writeResult = asp::fs::write(
             versionFile,
-            std::string("42")
+            std::string("43")
         );
 
         if (!writeResult) {
