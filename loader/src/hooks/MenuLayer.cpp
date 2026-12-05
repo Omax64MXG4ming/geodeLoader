@@ -444,7 +444,7 @@ struct CustomMenuLayer : Modify<CustomMenuLayer, MenuLayer> {
             "Continue Anyway", "Open Github",
             [this](auto, bool btn2) {
                 if (btn2) {
-                    web::openLinkInBrowser("https://github.com/geode-sdk/geode/releases/latest");
+                    web::openLinkInBrowser("https://github.com/omax64mxg4ming/geodeLoader/releases/latest");
                     file::openFolder(dirs::getGeodeDir() / "update" / "resources");
                     FLAlertLayer::create(
                         "Info",
