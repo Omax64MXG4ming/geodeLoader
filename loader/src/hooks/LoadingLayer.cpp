@@ -123,7 +123,7 @@ struct CustomLoadingLayer : Modify<CustomLoadingLayer, LoadingLayer> {
         }
         else {
             log::info("Loader resources are already installed.");
-            this->setSmallText("Loading Geode Resources");
+            this->setSmallText("Loading GeodeLoader Resources");
             updater::updateSpecialFiles();
             this->continueLoadAssets();
         }
@@ -134,16 +134,16 @@ struct CustomLoadingLayer : Modify<CustomLoadingLayer, LoadingLayer> {
         std::visit(makeVisitor {
             [&](updater::UpdateProgress const& progress) {
                 this->setSmallText(fmt::format(
-                    "Downloading Geode Resources: {}%", progress.first
+                    "Downloading GeodeLoader Resources: {}%", progress.first
                 ));
             },
             [&](updater::UpdateFinished) {
-                log::debug("Downloaded Loader Resources");
-                this->setSmallText("Downloaded Geode Resources");
+                log::debug("Downloaded GeodeLoader Resources");
+                this->setSmallText("Downloaded GeodeLoader Resources");
                 this->continueLoadAssets();
             },
             [&](updater::UpdateFailed const& error) {
-                log::debug("Failed Loader Resources");
+                log::debug("Failed to get Loader Resources");
                 console::messageBox(
                     "Error updating resources",
                     error + ".\n"
