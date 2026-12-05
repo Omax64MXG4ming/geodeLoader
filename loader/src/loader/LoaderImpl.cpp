@@ -154,23 +154,20 @@ Result<> Loader::Impl::setup() {
 }
 
 void Loader::Impl::addSearchPaths() {
-    log::debug("Adding search paths");
+    #ifdef GEODE_IS_ANDROID
+auto resourcesDir = asp::fs::Path(
+    "/data/user/0/omarstudios.neo_launcher/files/geode/resources"
+);
+#else
+auto resourcesDir = dirs::getGeodeResourcesDir();
+#endif
 
-    auto resourcesDir = dirs::getGeodeResourcesDir();
-    auto runtimeDir = dirs::getModRuntimeDir();
+auto runtimeDir = dirs::getModRuntimeDir();
 
-    log::info("Geode resources directory: {}", resourcesDir);
-    log::info("Geode resources exists: {}", resourcesDir.exists());
+log::info("Geode resources search path: {}", resourcesDir);
 
-    log::info("Geode runtime directory: {}", runtimeDir);
-    log::info("Geode runtime exists: {}", runtimeDir.exists());
-
-    auto fileUtils = CCFileUtils::get();
-
-    fileUtils->addPriorityPath(resourcesDir.c_str());
-    fileUtils->addPriorityPath(runtimeDir.c_str());
-
-    log::info("Registered Geode resource paths");
+CCFileUtils::get()->addPriorityPath(resourcesDir.c_str());
+CCFileUtils::get()->addPriorityPath(runtimeDir.c_str());
 }
 
 void Loader::Impl::updateResources(bool forceReload) {
