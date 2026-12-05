@@ -155,8 +155,22 @@ Result<> Loader::Impl::setup() {
 
 void Loader::Impl::addSearchPaths() {
     log::debug("Adding search paths");
-    CCFileUtils::get()->addPriorityPath(dirs::getGeodeResourcesDir().c_str());
-    CCFileUtils::get()->addPriorityPath(dirs::getModRuntimeDir().c_str());
+
+    auto resourcesDir = dirs::getGeodeResourcesDir();
+    auto runtimeDir = dirs::getModRuntimeDir();
+
+    log::info("Geode resources directory: {}", resourcesDir);
+    log::info("Geode resources exists: {}", resourcesDir.exists());
+
+    log::info("Geode runtime directory: {}", runtimeDir);
+    log::info("Geode runtime exists: {}", runtimeDir.exists());
+
+    auto fileUtils = CCFileUtils::get();
+
+    fileUtils->addPriorityPath(resourcesDir.c_str());
+    fileUtils->addPriorityPath(runtimeDir.c_str());
+
+    log::info("Registered Geode resource paths");
 }
 
 void Loader::Impl::updateResources(bool forceReload) {
@@ -303,16 +317,6 @@ void Loader::Impl::updateModResources(Mod* mod) {
         auto plistPath = ccfu->fullPathForFilename(tmp.c_str(), false);
         bool missingPlist = std::string_view{plistPath} == tmp;
         auto resourcesDir = dirs::getGeodeResourcesDir();
-auto modResources = resourcesDir / mod->getID();
-
-auto png = modResources / (sheet + ".png");
-auto plist = modResources / (sheet + ".plist");
-
-log::info("Resource directory: {}", modResources);
-log::info("PNG exists: {}", png.exists());
-log::info("PLIST exists: {}", plist.exists());
-log::info("PNG path: {}", png);
-log::info("PLIST path: {}", plist);
         
         if (missingPng || missingPlist) {
             log::warn(
