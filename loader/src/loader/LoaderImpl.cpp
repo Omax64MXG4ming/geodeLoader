@@ -183,6 +183,18 @@ void Loader::Impl::updateResources(bool forceReload) {
     // we have to call it in both places since setup is only called once ever, but updateResources is called
     // on every texture reload
     CCFileUtils::get()->updatePaths();
+
+    auto modPath = (
+    dirs::getGeodeResourcesDir() / mod->getID()
+).string();
+
+auto paths = CCFileUtils::get()->getSearchPaths();
+
+if (std::find(paths.begin(), paths.end(), modPath) == paths.end()) {
+    paths.insert(paths.begin(), modPath);
+    CCFileUtils::get()->setSearchPaths(paths);
+}
+    
 }
 
 std::vector<Mod*> Loader::Impl::getAllMods() {
@@ -299,6 +311,18 @@ void Loader::Impl::updateModResources(Mod* mod) {
             CCTextureCache::get()->addImage(pngPath.c_str(), false);
             CCSpriteFrameCache::get()->addSpriteFramesWithFile(plistPath.c_str());
         }
+        auto resourcesDir = dirs::getGeodeResourcesDir();
+auto modResources = resourcesDir / mod->getID();
+
+auto png = modResources / (sheet + ".png");
+auto plist = modResources / (sheet + ".plist");
+
+log::info("Resource directory: {}", modResources);
+log::info("PNG exists: {}", png.exists());
+log::info("PLIST exists: {}", plist.exists());
+log::info("PNG path: {}", png);
+log::info("PLIST path: {}", plist);
+        
     }
 }
 
