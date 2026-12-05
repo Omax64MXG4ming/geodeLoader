@@ -391,13 +391,10 @@ void geode::utils::game::restart(bool saveData, bool safeMode) {
             restart();
         }
     };
-    // Not implemented
-   //  log::error("Restarting the game is not implemented on android");
 
     if (saveData) {
         AppDelegate::get()->trySaveGame(true);
     }
-     AppDelegate::get()->showLoadingCircle(false, true);
 
     if (safeMode) {
         CCDirector::get()->getActionManager()->addAction(CCSequence::create(
