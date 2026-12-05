@@ -285,6 +285,8 @@ void Loader::Impl::updateModResources(Mod* mod) {
     log::debug("{}", mod->getID());
     log::NestScope nest;
 
+
+    
     for (auto const& sheet : sheets) {
         log::debug("Adding sheet {}", sheet);
 
@@ -300,17 +302,6 @@ void Loader::Impl::updateModResources(Mod* mod) {
         tmp.append(".plist");
         auto plistPath = ccfu->fullPathForFilename(tmp.c_str(), false);
         bool missingPlist = std::string_view{plistPath} == tmp;
-
-        if (missingPng || missingPlist) {
-            log::warn(
-                R"(The resource dir of "{}" is missing "{}" png and/or plist files)",
-                mod->getID(), sheet
-            );
-        }
-        else {
-            CCTextureCache::get()->addImage(pngPath.c_str(), false);
-            CCSpriteFrameCache::get()->addSpriteFramesWithFile(plistPath.c_str());
-        }
         auto resourcesDir = dirs::getGeodeResourcesDir();
 auto modResources = resourcesDir / mod->getID();
 
@@ -323,6 +314,16 @@ log::info("PLIST exists: {}", plist.exists());
 log::info("PNG path: {}", png);
 log::info("PLIST path: {}", plist);
         
+        if (missingPng || missingPlist) {
+            log::warn(
+                R"(The resource dir of "{}" is missing "{}" png and/or plist files)",
+                mod->getID(), sheet
+            );
+        }
+        else {
+            CCTextureCache::get()->addImage(pngPath.c_str(), false);
+            CCSpriteFrameCache::get()->addSpriteFramesWithFile(plistPath.c_str());
+        }      
     }
 }
 
