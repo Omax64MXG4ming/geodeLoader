@@ -199,11 +199,6 @@ void Loader::Impl::updateResources(bool forceReload) {
     CCFileUtils::get()->updatePaths();
 
 auto paths = CCFileUtils::get()->getSearchPaths();
-
-if (std::find(paths.begin(), paths.end(), modPath) == paths.end()) {
-    paths.insert(paths.begin(), modPath);
-    CCFileUtils::get()->setSearchPaths(paths);
-}
     
 }
 
