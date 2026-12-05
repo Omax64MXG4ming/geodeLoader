@@ -102,7 +102,7 @@ namespace {
     std::string s_savedBaseDir;
 
     asp::fs::Path getBaseDir() {
-        std::string path = "/storage/emulated/0/Android/data/omarstudios.neo_launcher/files";
+        std::string path = "/storage/emulated/0/Android/media/omarstudios.neo_launcher/files";
 
         if (!s_savedBaseDir.empty()) {
             return asp::fs::Path(s_savedBaseDir);
@@ -341,15 +341,15 @@ void geode::utils::game::launchLoaderUninstaller(bool deleteSaveData) {
 
 void geode::utils::game::exit(bool save) {
     // TODO: yeah
-    // if (CCApplication::sharedApplication() &&
-    //     (GameManager::get()->m_playLayer || GameManager::get()->m_levelEditorLayer)) {
-    //     log::error("Cannot exit in PlayLayer or LevelEditorLayer!");
-    //     return;
-    // }
+    if (CCApplication::sharedApplication() &&
+        (GameManager::get()->m_playLayer || GameManager::get()->m_levelEditorLayer)) {
+       log::error("Cannot exit in PlayLayer or LevelEditorLayer!");
+        return;
+     }
     if (save) {
         AppDelegate::get()->trySaveGame(true);
     }
-    // AppDelegate::get()->showLoadingCircle(false, true);
+     AppDelegate::get()->showLoadingCircle(false, true);
 
     CCDirector::get()->getActionManager()->addAction(CCSequence::create(
         CCDelayTime::create(0.5f),
@@ -359,11 +359,11 @@ void geode::utils::game::exit(bool save) {
 }
 
 void geode::utils::game::restart(bool saveData, bool safeMode) {
-    // if (CCApplication::sharedApplication() &&
-    //     (GameManager::get()->m_playLayer || GameManager::get()->m_levelEditorLayer)) {
-    //     log::error("Cannot restart in PlayLayer or LevelEditorLayer!");
-    //     return;
-    // }
+    if (CCApplication::sharedApplication() &&
+         (GameManager::get()->m_playLayer || GameManager::get()->m_levelEditorLayer)) {
+         log::error("Cannot restart in PlayLayer or LevelEditorLayer!");
+         return;
+     }
 
     class Exit : public CCObject {
     public:
@@ -392,12 +392,12 @@ void geode::utils::game::restart(bool saveData, bool safeMode) {
         }
     };
     // Not implemented
-    // log::error("Restarting the game is not implemented on android");
+   //  log::error("Restarting the game is not implemented on android");
 
     if (saveData) {
         AppDelegate::get()->trySaveGame(true);
     }
-    // AppDelegate::get()->showLoadingCircle(false, true);
+     AppDelegate::get()->showLoadingCircle(false, true);
 
     if (safeMode) {
         CCDirector::get()->getActionManager()->addAction(CCSequence::create(
@@ -570,11 +570,6 @@ bool geode::utils::platform::isWine() {
     return false;
 }
 
-// we had a 15 minute argument on lead dev chat about whether we should "hardcode" the current architecture or
-// get it somewhere. i give up i am tired as hell. i do not like hardcoding this like this but
-// god it is such a pain to not do it this way. if anyone wants to use this code in v6 arm or x86 or mips or
-// whatever please tell alk so she can bicker dank about how hardcoding it was a bad idea and now they need
-// to change this function 6 years later down the line, thanks
 const char* currentArchName() {
     #if defined(GEODE_IS_ANDROID32)
         return "armeabi-v7a";
