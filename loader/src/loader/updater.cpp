@@ -22,8 +22,8 @@ bool s_isNewUpdateDownloaded = false;
 static asp::fs::Path getLoaderResourcesPath() {
 #ifdef GEODE_IS_ANDROID
     return asp::fs::Path(
-        "/data/user/0/omarstudios.neo_launcher/files/geode/resources"
-    ) / "geode.loader";
+        "/data/user/0/omarstudios.neo_launcher/files/geode/resources/geode.loader"
+    );
 #else
     return dirs::getGeodeResourcesDir() / Mod::get()->getID();
 #endif
@@ -70,15 +70,15 @@ Result<> updater::extractLoaderResources(
     }
 
     // 2. Explicit destination
-    auto resourcesDir = getLoaderResourcesPath();
     auto resourcesRoot = asp::fs::Path(
         "/data/user/0/omarstudios.neo_launcher/files/geode/resources"
     );
 
     // Temporary folder beside geode.loader
-    auto tempDir = asp::fs::Path(
-        resourcesDir.string() + "_tmp"
-    );
+    auto resourcesDir = getLoaderResourcesPath();
+auto tempDir = asp::fs::Path(
+    resourcesDir.string() + "_tmp"
+);
 
     log::info("Resources destination: {}", resourcesDir);
     log::info("Temporary extraction path: {}", tempDir);
@@ -210,15 +210,11 @@ void updater::tryDownloadLoaderResources(std::string url, std::string hash, bool
 void updater::updateSpecialFiles() {
     auto resourcesDir = getLoaderResourcesPath();
 
-    log::info(
-        "Installing special loader files into: {}",
-        resourcesDir
-    );
+    log::info("Updating special files: {}", resourcesDir);
 
-    auto res =
-        ModMetadataImpl::getImpl(
-            ModImpl::get()->m_metadata
-        ).addSpecialFiles(resourcesDir);
+    auto res = ModMetadataImpl::getImpl(
+        ModImpl::get()->m_metadata
+    ).addSpecialFiles(resourcesDir);
 
     if (res.isErr()) {
         log::warn(
@@ -270,7 +266,7 @@ bool updater::verifyLoaderResources() {
     auto resourcesDir = getLoaderResourcesPath();
 
 log::info(
-    "Verifying loader resources at: {}",
+    "Verifying loader resources: {}",
     resourcesDir
 );
 
@@ -284,12 +280,13 @@ log::info(
     // TODO: actually have a proper way to disable checking resources
     // for development builds
     if (asp::fs::exists(resourcesDir / "dont-update.txt")) {
-        // this is kind of a hack, but it's the easiest way to prevent
-        // auto update while developing
-        log::debug("Not updating resources since dont-update.txt exists");
-        return true;
-    }
+    log::debug(
+        "Not updating resources since dont-update.txt exists"
+    );
 
+    CACHED = true;
+    return true;
+}
     auto iter = asp::fs::iterDir(resourcesDir);
     if (!iter) {
         log::warn("Unable to iterate resources directory: {}", iter.unwrapErr());
@@ -333,7 +330,8 @@ log::info(
         return false;
     }
 
-    return true;
+    CACHED = true;
+   return true;
 }
 
 void updater::downloadLoaderUpdate(std::string url, std::string hash) {
