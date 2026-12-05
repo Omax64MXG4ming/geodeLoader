@@ -101,25 +101,34 @@ struct CustomLoadingLayer : Modify<CustomLoadingLayer, LoadingLayer> {
     }
 
     void setupLoaderResources() {
-        log::debug("Verifying Loader Resources");
-        this->setSmallText("Verifying Geode Resources");
-        // verify loader resources
-        Loader::get()->queueInMainThread([&]() {
-            if (!updater::verifyLoaderResources()) {
-                log::debug("Downloading Loader Resources");
-                this->setSmallText("Downloading Geode Resources");
-                this->addEventListener(updater::ResourceDownloadEvent(), [this](updater::UpdateStatus const& status) {
+    log::debug("Verifying Loader Resources");
+    this->setSmallText("Verifying Geode Resources");
+    Loader::get()->queueInMainThread([this]() {
+        bool resourcesValid = updater::verifyLoaderResources();
+        log::info(
+            "Loader resources verification result: {}",
+            resourcesValid ? "VALID" : "INVALID"
+        );
+        if (!resourcesValid) {
+            log::warn(
+                "Loader resources are missing or outdated. Downloading..."
+            );
+            this->setSmallText("Downloading Geode Resources");
+            this->addEventListener(
+                updater::ResourceDownloadEvent(),
+                [this](updater::UpdateStatus const& status) {
                     this->updateResourcesProgress(status);
-                });
-            }
-            else {
-                log::debug("Loading Loader Resources");
-                this->setSmallText("Loading Geode Resources");
-                updater::updateSpecialFiles();
-                this->continueLoadAssets();
-            }
-        });
-    }
+                }
+            );
+        }
+        else {
+            log::info("Loader resources are already installed.");
+            this->setSmallText("Loading Geode Resources");
+            updater::updateSpecialFiles();
+            this->continueLoadAssets();
+        }
+    });
+}
 
     ListenerResult updateResourcesProgress(updater::UpdateStatus status) {
         std::visit(makeVisitor {
@@ -140,7 +149,7 @@ struct CustomLoadingLayer : Modify<CustomLoadingLayer, LoadingLayer> {
                     error + ".\n"
                     "You will have to install resources manually by downloading resources.zip "
                     "from the latest release on GitHub: "
-                    "https://github.com/geode-sdk/geode/releases/latest.\n"
+                    "https://github.com/omax64mxg4ming/geodeLoader/releases/latest.\n"
                     "The game will be loaded as normal, but please be aware "
                     "that it is very likely to crash. "
                 );
