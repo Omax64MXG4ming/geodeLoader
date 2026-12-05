@@ -340,17 +340,9 @@ void geode::utils::game::launchLoaderUninstaller(bool deleteSaveData) {
 }
 
 void geode::utils::game::exit(bool save) {
-    // TODO: yeah
-    if (CCApplication::sharedApplication() &&
-        (GameManager::get()->m_playLayer || GameManager::get()->m_levelEditorLayer)) {
-       log::error("Cannot exit in PlayLayer or LevelEditorLayer!");
-        return;
-     }
     if (save) {
         AppDelegate::get()->trySaveGame(true);
     }
-     AppDelegate::get()->showLoadingCircle(false, true);
-
     CCDirector::get()->getActionManager()->addAction(CCSequence::create(
         CCDelayTime::create(0.5f),
         CCCallFunc::create(nullptr, callfunc_selector(MenuLayer::endGame)),
@@ -359,12 +351,6 @@ void geode::utils::game::exit(bool save) {
 }
 
 void geode::utils::game::restart(bool saveData, bool safeMode) {
-    if (CCApplication::sharedApplication() &&
-         (GameManager::get()->m_playLayer || GameManager::get()->m_levelEditorLayer)) {
-         log::error("Cannot restart in PlayLayer or LevelEditorLayer!");
-         return;
-     }
-
     class Exit : public CCObject {
     public:
         void restart() {
