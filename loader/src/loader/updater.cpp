@@ -29,6 +29,40 @@ static asp::fs::Path getLoaderResourcesPath() {
 #endif
 }
 
+static bool hasLocalLoaderResources() {
+    auto dir = getLoaderResourcesPath();
+
+    // Esencial Files for the Loader.
+    static constexpr std::string_view requiredFiles[] = {
+        "LogoSheet.png",
+        "LogoSheet.plist",
+        "APISheet.png",
+        "APISheet.plist",
+        "BlankSheet.png",
+        "BlankSheet.plist",
+        "EventSheet.png",
+        "EventSheet.plist"
+    };
+
+    if (!dir.exists()) {
+        log::info("Loader resources directory does not exist: {}", dir);
+        return false;
+    }
+
+    for (auto const& file : requiredFiles) {
+        auto path = dir / file;
+
+        if (!path.exists()) {
+            log::warn("Missing local Loader resource: {}", path);
+            return false;
+        }
+    }
+
+    log::info("All essential Loader textures exist locally.");
+    return true;
+}
+// Get Resources
+
 void updater::downloadLatestLoaderResources() {
     log::debug("Downloading latest resources");
 
@@ -76,9 +110,9 @@ Result<> updater::extractLoaderResources(
 
     // Temporary folder beside geode.loader
     auto resourcesDir = getLoaderResourcesPath();
-auto tempDir = asp::fs::Path(
+    auto tempDir = asp::fs::Path(
     resourcesDir.string() + "_tmp"
-);
+    );
 
     log::info("Resources destination: {}", resourcesDir);
     log::info("Temporary extraction path: {}", tempDir);
@@ -265,10 +299,19 @@ bool updater::verifyLoaderResources() {
     // geode/resources/geode.loader
     auto resourcesDir = getLoaderResourcesPath();
 
-log::info(
+    log::info(
     "Verifying loader resources: {}",
     resourcesDir
-);
+    );
+
+    if (hasLocalLoaderResources()) {
+    log::info(
+        "Using existing local Loader resources. Skipping download."
+    );
+
+    CACHED = true;
+    return true;
+    }
 
     // if the resources dir doesn't exist, then it's probably incorrect
     if (!resourcesDir.exists()) {
