@@ -85,6 +85,18 @@ file(GLOB SOURCES CONFIGURE_DEPENDS
 	hash/hash.cpp
 )
 
+# Custom game modifications
+file(GLOB_RECURSE MODIFICATION_SOURCES CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/modifications/*.cpp"
+)
+
+# Include modifications in Geode Loader
+list(APPEND SOURCES ${MODIFICATION_SOURCES})
+
+target_include_directories(${PROJECT_NAME} PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/modifications"
+)
+
 # Obj-c sources
 if ("${CMAKE_SYSTEM_NAME}" STREQUAL "iOS" OR IOS)
 	file(GLOB OBJC_SOURCES CONFIGURE_DEPENDS
