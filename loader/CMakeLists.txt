@@ -83,7 +83,6 @@ file(GLOB SOURCES CONFIGURE_DEPENDS
 	src/ui/mods/test/*.cpp
 	src/ui/*.cpp
 	hash/hash.cpp
-	src/modifications/*.cpp
 )
 
 # Include modifications in Geode Loader
