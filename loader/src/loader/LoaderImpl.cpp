@@ -151,6 +151,14 @@ Result<> Loader::Impl::setup() {
     m_isSetup = true;
 
     return Ok();
+
+    #ifdef GEODE_IS_ANDROID
+if (!initializeNeoNativeBridge()) {
+    log::warn(
+        "NeoNativeMods initialization failed"
+    );
+}
+#endif
 }
 
 void Loader::Impl::addSearchPaths() {
