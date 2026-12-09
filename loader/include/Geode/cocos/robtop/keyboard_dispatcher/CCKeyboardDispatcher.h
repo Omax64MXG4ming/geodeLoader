@@ -66,8 +66,13 @@ public:
 
 	void releaseAllKeys(double);
 
-protected:
-	void dispatchToTopDelegate(enumKeyCodes key, bool down, std::vector<int> const& actions, double timestamp);
+public:
+    void dispatchToTopDelegate(
+        enumKeyCodes key,
+        bool down,
+        std::vector<int> const& actions,
+        double timestamp
+    );
 
 public:
 	CCArray* m_pHandlers;	// 0x38
