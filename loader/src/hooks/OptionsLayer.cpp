@@ -34,7 +34,6 @@ class $modify(NeoOptionsLayer, OptionsLayer) {
 
             // Hide Songs.
             songsButton->setVisible(false);
-            songsButton->setEnabled(false);
         }
         else if (optionsButton) {
             graphicsPosition = optionsButton->getPosition();
