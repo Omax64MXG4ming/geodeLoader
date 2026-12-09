@@ -204,6 +204,22 @@ else()
 	message(STATUS "Pre-compiled headers - ON")
 endif()
 
+include(FetchContent)
+
+set(BOX2D_BUILD_TESTBED OFF CACHE BOOL "" FORCE)
+set(BOX2D_BUILD_UNIT_TESTS OFF CACHE BOOL "" FORCE)
+set(BOX2D_BUILD_DOCS OFF CACHE BOOL "" FORCE)
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+
+FetchContent_Declare(
+    box2d
+    GIT_REPOSITORY https://github.com/erincatto/box2d.git
+    GIT_TAG v2.4.1
+    GIT_SHALLOW TRUE
+)
+
+FetchContent_MakeAvailable(box2d)
+
 add_library(${PROJECT_NAME} INTERFACE)
 
 # Rerun CMake on VERSION file change
@@ -385,6 +401,7 @@ if (GEODE_SET_TARGET_AS_SYSTEM)
 		${GEODE_LOADER_PATH}/include/Geode/cocos/include
 		${GEODE_LOADER_PATH}/include/Geode/cocos/extensions
 		${GEODE_LOADER_PATH}/include/Geode/fmod
+        ${box2d_SOURCE_DIR}/include
 	)
 else()
 	target_include_directories(GeodeBindings PUBLIC
@@ -392,6 +409,7 @@ else()
 		${GEODE_LOADER_PATH}/include/Geode/cocos/include
 		${GEODE_LOADER_PATH}/include/Geode/cocos/extensions
 		${GEODE_LOADER_PATH}/include/Geode/fmod
+		${box2d_SOURCE_DIR}/include
 	)
 endif()
 target_link_directories(GeodeBindings PUBLIC ${GEODE_LOADER_PATH}/include/link)
@@ -399,7 +417,9 @@ target_link_libraries(GeodeBindings PUBLIC fmt::fmt TulipHookInclude mat-json st
 if (TARGET debase-rt)
   debase_depends(${PROJECT_NAME} GeodeBindings)
 else()
-  target_link_libraries(${PROJECT_NAME} INTERFACE GeodeBindings)
+  target_link_libraries(${PROJECT_NAME} INTERFACE GeodeBindings 
+  box2d
+  )
 endif()
 
 if (NOT EXISTS ${GEODE_BIN_PATH})
