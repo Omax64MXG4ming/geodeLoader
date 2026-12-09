@@ -428,16 +428,11 @@ class $modify(OrbitScrsvrScene, CCScene) {
         if(!scene) return;
         bool inEditor = scene->getChildByType<LevelEditorLayer>(0) != nullptr;
         bool inPlay = scene->getChildByType<PlayLayer>(0) != nullptr;
-
-        // only activate screensaver if not in active gameplay/editor, not already running
-#if defined(GEODE_IS_IOS)
-        if (inEditor || inPlay || ssActive) {
-#else
-        if (inEditor || (inPlay && !pauseOpen) || ssActive) {
-#endif
-            idleTimer = 0.f;
-            return;
-        }
+      // Never activate during gameplay or level editing.
+      if (inEditor || inPlay || ssActive) {
+      idleTimer = 0.f;
+      return;
+    }
 
         idleTimer += dt;
         float timeout = static_cast<float>(Mod::get()->getSettingValue<int64_t>("wait-time"));
@@ -502,22 +497,18 @@ class $modify(CCKeyboardDispatcher) {
 class $modify(PauseLayer) {
     void customSetup() {
         PauseLayer::customSetup();
-
-        pauseOpen = true;
         idleTimer = 0.f;
     }
 
 #if !defined(GEODE_IS_IOS)
 
     void onQuit(CCObject* sender) {
-        pauseOpen = false;
         idleTimer = 0.f;
 
         PauseLayer::onQuit(sender);
     }
 
     void onResume(CCObject* sender) {
-        pauseOpen = false;
         idleTimer = 0.f;
 
         auto scene = CCDirector::get()->getRunningScene();
