@@ -1,7 +1,7 @@
 #include <Geode/platform/cplatform.h>
-
 #ifndef GEODE_IS_IOS
-
+#include <Geode/cocos/robtop/keyboard_dispatcher/CCKeyboardDelegate.h>
+using cocos2d::enumKeyCodes;
 #include <Geode/modify/CCKeyboardDispatcher.hpp>
 
 using namespace geode::prelude;
