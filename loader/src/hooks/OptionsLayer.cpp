@@ -2,7 +2,7 @@
 #include <Geode/modify/OptionsLayer.hpp>
 
 using namespace geode::prelude;
-// frist hook, Modify Layer For Add Graphics Menu
+
 class $modify(NeoOptionsLayer, OptionsLayer) {
 
     void customSetup() {
@@ -17,23 +17,32 @@ class $modify(NeoOptionsLayer, OptionsLayer) {
             return;
         }
 
-        // Avoid creating the button twice.
+        // Prevent duplicate buttons.
         if (menu->getChildByID("graphics-button")) {
             return;
         }
 
         auto accountButton = menu->getChildByID("account-button");
         auto optionsButton = menu->getChildByID("options-button");
+        auto songsButton = menu->getChildByID("songs-button");
 
-        if (accountButton && optionsButton) {
-            optionsButton->setPositionX(
-                accountButton->getPositionX()
-            );
+        // Save the original Songs button position.
+        CCPoint graphicsPosition = CCPointZero;
+
+        if (songsButton) {
+            graphicsPosition = songsButton->getPosition();
+
+            // Hide Songs.
+            songsButton->setVisible(false);
+            songsButton->setEnabled(false);
+        }
+        else if (optionsButton) {
+            graphicsPosition = optionsButton->getPosition();
         }
 
-        // Hide the songs button to make room.
-        if (auto songsButton = menu->getChildByID("songs-button")) {
-            songsButton->setVisible(false);
+        // Remove Parental Controls.
+        if (auto parentalButton = menu->getChildByID("parental-button")) {
+            menu->removeChild(parentalButton, true);
         }
 
         // Create Graphics button.
@@ -53,6 +62,7 @@ class $modify(NeoOptionsLayer, OptionsLayer) {
         );
 
         graphicsButton->setID("graphics-button");
+
         menu->addChild(graphicsButton);
 
         // Arrange menu buttons.
@@ -67,15 +77,19 @@ class $modify(NeoOptionsLayer, OptionsLayer) {
         setOrder("how-to-play-button", 1);
         setOrder("options-button", 2);
 
-        graphicsButton->setZOrder(0);
+        graphicsButton->setZOrder(1);
         graphicsButton->setOrderOfArrival(3);
 
         setOrder("rate-button", 4);
-        setOrder("parental-button", 5);
-        setOrder("help-button", 6);
+        setOrder("help-button", 5);
 
         menu->sortAllChildren();
         menu->updateLayout();
+
+        // Preserve the position previously occupied by Songs.
+        graphicsButton->setPosition(graphicsPosition);
+
+        log::info("Neo Graphics: button added successfully");
     }
 
     void onGraphics(CCObject*) {
