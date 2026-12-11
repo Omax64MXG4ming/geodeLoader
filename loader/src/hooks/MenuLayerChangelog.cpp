@@ -87,7 +87,7 @@ protected:
 
         m_request.spawn(
             web::WebRequest()
-                .timeout(asp::Duration(20'000))
+                .timeout(asp::Duration(20, 0))
                 .get(CHANGELOG_URL),
 
             [weak](web::WebResponse response) {
