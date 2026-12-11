@@ -328,8 +328,7 @@
 				"android": 5,
 				"ios": 5
 			}
-		}
-
+		},
 "percentage-title": {
             "type": "title",
             "name": "Percentage Customizer"
