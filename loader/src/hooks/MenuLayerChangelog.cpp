@@ -10,7 +10,6 @@
 #include <Geode/cocos/extensions/GUI/CCScrollView/CCScrollView.h>
 
 #include <algorithm>
-#include <chrono>
 #include <sstream>
 #include <string>
 
@@ -88,7 +87,7 @@ protected:
 
         m_request.spawn(
             web::WebRequest()
-                .timeout(std::chrono::seconds(20))
+                .timeout(asp::Duration(20'000))
                 .get(CHANGELOG_URL),
 
             [weak](web::WebResponse response) {
