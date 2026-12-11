@@ -6,7 +6,7 @@
 #include <Geode/utils/async.hpp>
 #include <Geode/utils/NodeIDs.hpp>
 
-#include <Geode/binding/ScrollLayer.hpp>
+#include <Geode/cocos/layers_scenes_transitions_nodes/CCLayer.h>
 #include <Geode/binding/CCMenuItemSpriteExtra.hpp>
 
 #include <sstream>
