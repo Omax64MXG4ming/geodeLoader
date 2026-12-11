@@ -1,10 +1,9 @@
-
 #include <Geode/Geode.hpp>
 #include <Geode/modify/MenuLayer.hpp>
 
 #include <Geode/binding/CCMenuItemSpriteExtra.hpp>
 #include <Geode/binding/FLAlertLayer.hpp>
-#include <Geode/binding/CCScale9Sprite.hpp>
+
 
 using namespace geode::prelude;
 
