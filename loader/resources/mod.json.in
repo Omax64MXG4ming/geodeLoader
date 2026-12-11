@@ -218,7 +218,7 @@
             "description": "Desbloquea los iconos y colores.",
             "type": "bool",
             "default": true
-		}
+		},
 		
 		"screen-title": {
             "type": "title",
