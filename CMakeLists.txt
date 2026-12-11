@@ -222,6 +222,13 @@ FetchContent_MakeAvailable(box2d)
 
 add_library(${PROJECT_NAME} INTERFACE)
 
+CPMAddPackage(
+    NAME simpleini
+    GITHUB_REPOSITORY brofield/simpleini
+    GIT_TAG origin/master
+)
+include_directories(${simpleini_SOURCE_DIR})
+
 # Rerun CMake on VERSION file change
 set_target_properties(${PROJECT_NAME} PROPERTIES CMAKE_CONFIGURE_DEPENDS VERSION)
 
