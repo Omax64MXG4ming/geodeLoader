@@ -3,48 +3,45 @@
 
 #include <Geode/ui/Popup.hpp>
 #include <Geode/utils/web.hpp>
+#include <Geode/utils/async.hpp>
+#include <Geode/utils/NodeIDs.hpp>
+
+#include <Geode/binding/ScrollLayer.hpp>
+#include <Geode/binding/CCMenuItemSpriteExtra.hpp>
+
+#include <sstream>
+#include <algorithm>
 
 using namespace geode::prelude;
 
-// URL del changelog
+// =====================================================
+// CONFIGURATION
+// =====================================================
+
 static constexpr char CHANGELOG_URL[] =
-"https://raw.githubusercontent.com/Omax64MXG4ming/geodeLoader/refs/heads/main/CHANGELOG.md";
+    "https://raw.githubusercontent.com/Omax64MXG4ming/geodeLoader/main/CHANGELOG.md";
 
 // =====================================================
 // CHANGELOG POPUP
 // =====================================================
 
-class NeoChangelogPopup : public Popup<> {
+class NeoChangelogPopup : public geode::Popup {
 
 protected:
+
     ScrollLayer* m_scroll = nullptr;
     CCLabelBMFont* m_status = nullptr;
-    CCLabelBMFont* m_content = nullptr;
+
+    async::TaskHolder<web::WebResponse> m_request;
 
     bool init() {
-        if (!Popup::init(360.f, 260.f))
+
+        if (!Popup::init(360.f, 270.f))
             return false;
 
         this->setTitle("Neo Loader Changelog");
 
-        auto size = m_mainLayer->getContentSize();
-
-        // Área desplazable
-        m_scroll = ScrollLayer::create({330.f, 190.f});
-
-        if (!m_scroll)
-            return false;
-
-        m_scroll->ignoreAnchorPointForPosition(false);
-        m_scroll->setAnchorPoint({0.f, 0.f});
-        m_scroll->setPosition({15.f, 20.f});
-
-        m_mainLayer->addChild(m_scroll);
-
-        // Contenido interno
-        m_scroll->m_contentLayer->setContentSize({330.f, 190.f});
-
-        // Estado de carga
+        // Loading label
         m_status = CCLabelBMFont::create(
             "Obtaining changelog...",
             "bigFont.fnt"
@@ -52,188 +49,249 @@ protected:
 
         if (m_status) {
             m_status->setScale(0.45f);
-            m_status->setPosition({165.f, 95.f});
             m_status->setColor({120, 190, 255});
 
-            m_scroll->m_contentLayer->addChild(m_status);
+            m_status->setPosition({180.f, 130.f});
+
+            m_mainLayer->addChild(m_status);
         }
 
-        // Solicitar changelog
-        this->fetchChangelog();
+        // Scroll area
+        m_scroll = ScrollLayer::create({320.f, 195.f});
+
+        if (!m_scroll)
+            return false;
+
+        m_scroll->setPosition({20.f, 35.f});
+
+        m_scroll->setVisible(false);
+
+        m_mainLayer->addChild(m_scroll);
 
         return true;
     }
 
-    void fetchChangelog() {
+    void startRequest() {
+
         auto weak = WeakRef<NeoChangelogPopup>(this);
 
-        web::WebRequest()
-            .get(CHANGELOG_URL)
-            .listen([weak](web::WebResponse* response) {
+        m_request.spawn(
+            web::WebRequest()
+                .timeout(std::chrono::seconds(20))
+                .get(CHANGELOG_URL),
+
+            [weak](web::WebResponse response) {
+
                 auto self = weak.lock();
 
                 if (!self)
                     return;
 
-                if (!response) {
-                    self->showError("No response from GitHub.");
+                if (!response.ok()) {
+
+                    self->showError(
+                        fmt::format(
+                            "GitHub returned HTTP {}",
+                            response.code()
+                        )
+                    );
+
                     return;
                 }
 
-                // Obtener texto descargado
-                auto text = response->string();
+                auto result = response.string();
 
-                if (text.empty()) {
-                    self->showError("Empty changelog.");
+                if (!result) {
+                    self->showError(
+                        "Unable to read changelog."
+                    );
                     return;
                 }
 
-                self->showChangelog(text);
-            });
+                auto content = result.unwrap();
+
+                if (content.empty()) {
+                    self->showError(
+                        "Changelog is empty."
+                    );
+                    return;
+                }
+
+                self->displayChangelog(content);
+            }
+        );
     }
 
     void showError(std::string const& message) {
-        if (!m_scroll || !m_scroll->m_contentLayer)
-            return;
 
-        m_scroll->m_contentLayer->removeAllChildrenWithCleanup(true);
+        if (m_status) {
+            m_status->setString(message.c_str());
+            m_status->setColor({255, 110, 110});
+            m_status->setPosition({180.f, 130.f});
+        }
 
-        auto label = CCLabelBMFont::create(
-            message.c_str(),
-            "bigFont.fnt"
-        );
-
-        if (!label)
-            return;
-
-        label->setScale(0.42f);
-        label->setColor({255, 120, 120});
-        label->setPosition({165.f, 95.f});
-
-        m_scroll->m_contentLayer->addChild(label);
+        if (m_scroll)
+            m_scroll->setVisible(false);
     }
 
-    void showChangelog(std::string const& text) {
+    void displayChangelog(std::string const& content) {
+
         if (!m_scroll || !m_scroll->m_contentLayer)
             return;
 
-        m_scroll->m_contentLayer->removeAllChildrenWithCleanup(true);
+        // Limit maximum downloaded text displayed
+        std::string text = content.substr(0, 30000);
 
-        // Limitar texto para evitar uso excesivo de memoria
-        std::string content = text.substr(0, 30000);
+        // Wrap long lines to keep the content readable
+        std::istringstream input(text);
+        std::string line;
+        std::string formatted;
 
-        // Calcular altura aproximada
+        while (std::getline(input, line)) {
+
+            while (line.size() > 65) {
+
+                auto split = line.rfind(' ', 65);
+
+                if (split == std::string::npos || split == 0)
+                    split = 65;
+
+                formatted += line.substr(0, split);
+                formatted += '\n';
+
+                line.erase(0, split);
+
+                while (!line.empty() && line.front() == ' ')
+                    line.erase(0, 1);
+            }
+
+            formatted += line;
+            formatted += '\n';
+        }
+
+        // Calculate approximate content height
         float contentHeight = std::max(
-            190.f,
-            30.f + static_cast<float>(
-                std::count(content.begin(), content.end(), '\n')
-            ) * 13.f
+            195.f,
+            20.f + std::count(
+                formatted.begin(),
+                formatted.end(),
+                '\n'
+            ) * 12.f
         );
 
-        m_scroll->m_contentLayer->setContentSize({
-            330.f,
+        auto contentLayer = m_scroll->m_contentLayer;
+
+        contentLayer->removeAllChildrenWithCleanup(true);
+
+        contentLayer->setContentSize({
+            320.f,
             contentHeight
         });
 
-        m_content = CCLabelBMFont::create(
-            content.c_str(),
+        auto label = CCLabelBMFont::create(
+            formatted.c_str(),
             "chatFont.fnt",
-            310.f,
+            305.f,
             kCCTextAlignmentLeft
         );
 
-        if (!m_content) {
-            this->showError("Unable to display changelog.");
+        if (!label) {
+            this->showError("Unable to display text.");
             return;
         }
 
-        m_content->setAnchorPoint({0.f, 1.f});
-        m_content->setPosition({
-            10.f,
-            contentHeight - 10.f
+        label->setAnchorPoint({0.f, 1.f});
+
+        label->setPosition({
+            8.f,
+            contentHeight - 8.f
         });
 
-        m_content->setScale(0.55f);
-        m_content->setColor({230, 230, 230});
+        label->setScale(0.55f);
 
-        m_scroll->m_contentLayer->addChild(m_content);
+        label->setColor({
+            230,
+            230,
+            230
+        });
 
-        m_scroll->moveToTop();
+        contentLayer->addChild(label);
+
+        // Hide loading message
+        if (m_status)
+            m_status->setVisible(false);
+
+        m_scroll->setVisible(true);
     }
 
 public:
+
     static NeoChangelogPopup* create() {
         auto ret = new NeoChangelogPopup();
-
         if (ret && ret->init()) {
             ret->autorelease();
+            ret->startRequest();
             return ret;
         }
-
-        delete ret;
+        CC_SAFE_DELETE(ret);
         return nullptr;
     }
 };
 
 // =====================================================
-// MAIN MENU BUTTON
+// MENU LAYER HOOK
 // =====================================================
 
 class $modify(NeoChangelogMenu, MenuLayer) {
-
     bool init() {
         if (!MenuLayer::init())
             return false;
-
+        // Register Geometry Dash node IDs
+        NodeIDs::provideFor(this);
         auto rightMenu = typeinfo_cast<CCMenu*>(
             this->getChildByID("right-side-menu")
         );
 
         if (!rightMenu)
             return true;
-
         auto dailyChest = rightMenu->getChildByID(
             "daily-chest-button"
         );
-
         if (!dailyChest)
             return true;
-
+        // Prevent duplicate button
         if (rightMenu->getChildByID("neo-changelog-button"))
             return true;
-
-        // Sprite original azul de Geometry Dash
-        auto infoSprite = CCSprite::createWithSpriteFrameName(
+        // Original Geometry Dash info icon
+        auto sprite = CCSprite::createWithSpriteFrameName(
             "GJ_infoIcon_001.png"
         );
 
-        if (!infoSprite)
+        if (!sprite)
             return true;
 
-        infoSprite->setScale(0.8f);
-
         auto button = CCMenuItemSpriteExtra::create(
-            infoSprite,
+            sprite,
             this,
-            menu_selector(NeoChangelogMenu::onChangelog)
+            menu_selector(
+                NeoChangelogMenu::onNeoChangelog
+            )
         );
-
         if (!button)
             return true;
 
         button->setID("neo-changelog-button");
 
-        // Debajo de Daily Chest
+        // Below Daily Chest
         button->setPosition(
             dailyChest->getPosition() + ccp(0.f, -45.f)
         );
-
         rightMenu->addChild(button);
-
         return true;
     }
 
-    void onChangelog(CCObject*) {
+    void onNeoChangelog(CCObject*) {
+
         auto popup = NeoChangelogPopup::create();
 
         if (!popup)
