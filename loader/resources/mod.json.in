@@ -16,7 +16,7 @@
         "homepage": "https://geode-sdk.org",
         "source": "https://github.com/omax64mxg4ming/geodeLoader"
     },
-		"early-load": true
+		"early-load": true,
     "resources": {
         "fonts": {
             "mdFont": {
