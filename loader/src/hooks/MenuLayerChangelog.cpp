@@ -230,14 +230,16 @@ public:
         auto ret = new NeoChangelogPopup();
 
         if (ret && ret->init()) {
-            ret->autorelease();
-            ret->startRequest();
-            return ret;
-        }
+        ret->autorelease();
+        return ret;
+       }
 
         CC_SAFE_DELETE(ret);
         return nullptr;
     }
+void beginRequest(float) {
+    this->startRequest();
+}
 };
 
 // =====================================================
@@ -300,11 +302,15 @@ class $modify(NeoChangelogMenu, MenuLayer) {
     }
 
     void onNeoChangelog(CCObject*) {
-        auto popup = NeoChangelogPopup::create();
+    auto popup = NeoChangelogPopup::create();
 
-        if (!popup)
-            return;
-
-        popup->show();
-    }
+    if (!popup)
+        return;
+    popup->show();
+    // Start downloading after the popup has opened
+    popup->scheduleOnce(
+        schedule_selector(NeoChangelogPopup::beginRequest),
+        0.15f
+    );
+  }
 };
