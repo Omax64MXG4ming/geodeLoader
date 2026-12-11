@@ -4,10 +4,10 @@
     !include WinMessages.nsh
 
 ; settings
-    Name "Geode"
+    Name "NeoLauncher"
     OutFile "geode-installer-win.exe"
     Unicode true
-    InstallDir "$PROGRAMFILES32\Steam\steamapps\common\Geometry Dash\" ; set default path to the most common one
+    InstallDir "$PROGRAMFILES32\\" ; set default path to the most common one
     XPStyle on
     RequestExecutionLevel user
     ManifestSupportedOS Win7
@@ -461,7 +461,7 @@ FunctionEnd
 SectionGroup "Geode"
     Section "Loader" LOADER_SECTION
         check_gd_open:
-            nsExec::ExecToStack 'cmd /c tasklist /FI "IMAGENAME eq GeometryDash.exe" | find /I "GeometryDash.exe"'
+            nsExec::ExecToStack 'cmd /c tasklist /FI "IMAGENAME eq NeoPS.exe" | find /I "NeoPS.exe"'
             Pop $0
             Pop $1
             StrCmp $0 "0" 0 continue_install
@@ -597,7 +597,7 @@ Section "Uninstall"
     invalid:
         # this message doesnt rly need translatable as
         # its only supposed to be used internally by geode itself
-        MessageBox MB_ICONSTOP|MB_OK "The path passed to DATA is not a valid Geometry Dash data folder!"
+        MessageBox MB_ICONSTOP|MB_OK "The path passed to DATA is not a valid Neo PS data folder!"
         Abort
 
 SectionEnd
