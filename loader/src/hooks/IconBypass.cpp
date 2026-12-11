@@ -1,6 +1,7 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/GManager.hpp>
 #include <Geode/modify/GameManager.hpp>
+#include <Geode/Bindings.hpp>
 using namespace geode::prelude;
 
 class $modify(GameManager) {
