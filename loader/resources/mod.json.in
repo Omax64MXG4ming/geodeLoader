@@ -209,6 +209,17 @@
             "description": "Limits the size of the cache used for loading mods. Higher values result in higher memory usage."
         },
 		
+		"hacks-title": {
+            "type": "title",
+            "name": "Enanle or Disable Experimental Hacks"
+        },
+		"icon-bypass": {
+            "name": "Icon Bypass",
+            "description": "Desbloquea los iconos y colores.",
+            "type": "bool",
+            "default": true
+		}
+		
 		"screen-title": {
             "type": "title",
             "name": "ScreenSaver Options"
