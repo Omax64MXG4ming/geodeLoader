@@ -15,245 +15,337 @@
 
 using namespace geode::prelude;
 
-// =====================================================
-// CONFIGURATION
-// =====================================================
+namespace NeoChangelog {
 
-static constexpr char CHANGELOG_URL[] =
-    "https://raw.githubusercontent.com/Omax64MXG4ming/geodeLoader/main/CHANGELOG.md";
+    // =================================================
+    // CONFIGURATION
+    // =================================================
 
-// =====================================================
-// CHANGELOG POPUP
-// =====================================================
+    constexpr char URL[] =
+        "https://raw.githubusercontent.com/Omax64MXG4ming/geodeLoader/main/CHANGELOG.md";
 
-class NeoChangelogPopup : public geode::Popup {
-protected:
-    cocos2d::extension::CCScrollView* m_scroll = nullptr;
-    CCLabelBMFont* m_status = nullptr;
+    constexpr float POPUP_WIDTH = 360.f;
+    constexpr float POPUP_HEIGHT = 270.f;
 
-    async::TaskHolder<web::WebResponse> m_request;
+    constexpr float VIEW_WIDTH = 320.f;
+    constexpr float VIEW_HEIGHT = 185.f;
 
-    bool init() {
-        if (!Popup::init(360.f, 270.f))
-            return false;
+    constexpr size_t MAX_CHANGELOG_SIZE = 8000;
 
-        this->setTitle("Neo Loader Changelog");
+    // =================================================
+    // CHANGELOG POPUP
+    // =================================================
 
+    class Popup : public geode::Popup {
+    protected:
+        CCLabelBMFont* m_status = nullptr;
+
+        cocos2d::extension::CCScrollView* m_scroll = nullptr;
+
+        async::TaskHolder<web::WebResponse> m_request;
+
+        bool init() {
+            if (!geode::Popup::init(POPUP_WIDTH, POPUP_HEIGHT))
+                return false;
+
+            this->setTitle("Neo Loader Changelog");
+
+            this->createLoadingMessage();
+
+            return true;
+        }
+
+        // ---------------------------------------------
         // Loading message
-        m_status = CCLabelBMFont::create(
-            "Downloading changelog...",
-            "bigFont.fnt"
-        );
+        // ---------------------------------------------
 
-        if (m_status) {
+        void createLoadingMessage() {
+            m_status = CCLabelBMFont::create(
+                "Connecting to GitHub...",
+                "bigFont.fnt"
+            );
+
+            if (!m_status)
+                return;
+
             m_status->setScale(0.45f);
             m_status->setColor({120, 190, 255});
-            m_status->setPosition({180.f, 130.f});
+            m_status->setPosition({
+                POPUP_WIDTH / 2.f,
+                POPUP_HEIGHT / 2.f
+            });
+
             m_mainLayer->addChild(m_status);
         }
 
-        // Scroll container
-        auto container = CCLayer::create();
+        // ---------------------------------------------
+        // Start download after popup is displayed
+        // ---------------------------------------------
 
-        if (!container)
-            return false;
+        void beginDownload(float) {
+            this->startDownload();
+        }
 
-        container->setAnchorPoint({0.f, 0.f});
+        // ---------------------------------------------
+        // HTTP request
+        // ---------------------------------------------
 
-        // Scroll view
-        m_scroll = cocos2d::extension::CCScrollView::create(
-            CCSize{320.f, 195.f},
-            container
-        );
+        void startDownload() {
+            auto weak = WeakRef<NeoChangelogPopup>(this);
 
-        if (!m_scroll)
-            return false;
+            m_request.spawn(
+                "Neo Changelog Download",
 
-        m_scroll->setDirection(
-            cocos2d::extension::kCCScrollViewDirectionVertical
-        );
+                web::WebRequest()
+                    .timeout(asp::Duration(20, 0))
+                    .get(URL),
 
-        m_scroll->setBounceable(true);
-        m_scroll->setPosition({20.f, 35.f});
-        m_scroll->setVisible(false);
+                [weak](web::WebResponse response) {
+                    auto self = weak.lock();
 
-        m_mainLayer->addChild(m_scroll);
+                    if (!self)
+                        return;
 
-        return true;
-    }
-
-    void startRequest() {
-        auto weak = WeakRef<NeoChangelogPopup>(this);
-
-        m_request.spawn(
-            web::WebRequest()
-                .timeout(asp::Duration(20, 0))
-                .get(CHANGELOG_URL),
-
-            [weak](web::WebResponse response) {
-                auto self = weak.lock();
-
-                if (!self)
-                    return;
-
-                if (!response.ok()) {
-                    self->showError(
-                        fmt::format(
-                            "GitHub HTTP error: {}",
-                            response.code()
-                        )
+                    self->onDownloadFinished(
+                        std::move(response)
                     );
-                    return;
                 }
+            );
+        }
 
-                auto result = response.string();
+        // ---------------------------------------------
+        // Download response
+        // ---------------------------------------------
 
-                if (!result) {
-                    self->showError("Unable to read changelog.");
-                    return;
-                }
+        void onDownloadFinished(web::WebResponse response) {
+            if (!response.ok()) {
+                this->showError(
+                    fmt::format(
+                        "Download failed (HTTP {})",
+                        response.code()
+                    )
+                );
 
-                auto content = result.unwrap();
-
-                if (content.empty()) {
-                    self->showError("Changelog is empty.");
-                    return;
-                }
-
-                self->displayChangelog(content);
+                return;
             }
-        );
-    }
 
-    void showError(std::string const& message) {
-        if (m_status) {
+            auto result = response.string();
+
+            if (!result) {
+                this->showError(
+                    "Unable to read GitHub response."
+                );
+
+                return;
+            }
+
+            std::string content = result.unwrap();
+
+            if (content.empty()) {
+                this->showError(
+                    "The changelog is empty."
+                );
+
+                return;
+            }
+
+            this->displayChangelog(content);
+        }
+
+        // ---------------------------------------------
+        // Error message
+        // ---------------------------------------------
+
+        void showError(std::string const& message) {
+            if (m_scroll) {
+                m_scroll->setVisible(false);
+            }
+
+            if (!m_status)
+                return;
+
             m_status->setString(message.c_str());
             m_status->setColor({255, 100, 100});
             m_status->setVisible(true);
         }
 
-        if (m_scroll)
-            m_scroll->setVisible(false);
-    }
+        // ---------------------------------------------
+        // Format changelog text
+        // ---------------------------------------------
 
-    void displayChangelog(std::string const& content) {
-        if (!m_scroll)
-            return;
+        std::string formatText(std::string const& content) {
+            std::string text = content.substr(
+                0,
+                MAX_CHANGELOG_SIZE
+            );
 
-        auto container = m_scroll->getContainer();
+            std::istringstream stream(text);
 
-        if (!container)
-            return;
+            std::string line;
+            std::string output;
 
-        // Limit downloaded content
-        std::string text = content.substr(0, 30000);
+            while (std::getline(stream, line)) {
+                while (line.size() > 65) {
+                    size_t split = line.rfind(' ', 65);
 
-        // Wrap long lines
-        std::istringstream input(text);
-        std::string line;
-        std::string formatted;
+                    if (split == std::string::npos || split == 0)
+                        split = 65;
 
-        while (std::getline(input, line)) {
-            while (line.size() > 65) {
-                auto split = line.rfind(' ', 65);
+                    output += line.substr(0, split);
+                    output += '\n';
 
-                if (split == std::string::npos || split == 0)
-                    split = 65;
+                    line.erase(0, split);
 
-                formatted += line.substr(0, split);
-                formatted += '\n';
+                    while (!line.empty() && line.front() == ' ') {
+                        line.erase(0, 1);
+                    }
+                }
 
-                line.erase(0, split);
-
-                while (!line.empty() && line.front() == ' ')
-                    line.erase(0, 1);
+                output += line;
+                output += '\n';
             }
 
-            formatted += line;
-            formatted += '\n';
+            if (content.size() > MAX_CHANGELOG_SIZE) {
+                output += "\n[Changelog truncated]";
+            }
+
+            return output;
         }
 
-        // Create text label
-        auto label = CCLabelBMFont::create(
-            formatted.c_str(),
-            "chatFont.fnt",
-            660.f,
-            kCCTextAlignmentLeft
-        );
+        // ---------------------------------------------
+        // Display changelog
+        // ---------------------------------------------
 
-        if (!label) {
-            this->showError("Unable to display changelog.");
-            return;
+        void displayChangelog(std::string const& content) {
+            std::string formatted = this->formatText(content);
+
+            auto label = CCLabelBMFont::create(
+                formatted.c_str(),
+                "chatFont.fnt",
+                660.f,
+                kCCTextAlignmentLeft
+            );
+
+            if (!label) {
+                this->showError(
+                    "Unable to create changelog text."
+                );
+
+                return;
+            }
+
+            label->setAnchorPoint({0.f, 1.f});
+            label->setScale(0.45f);
+            label->setColor({230, 230, 230});
+
+            float labelHeight =
+                label->getContentSize().height * label->getScale();
+
+            float contentHeight = std::max(
+                VIEW_HEIGHT,
+                labelHeight + 20.f
+            );
+
+            // Create scroll content
+            auto container = CCLayer::create();
+
+            if (!container) {
+                this->showError(
+                    "Unable to create scroll container."
+                );
+
+                return;
+            }
+
+            container->setContentSize({
+                VIEW_WIDTH,
+                contentHeight
+            });
+
+            label->setPosition({
+                8.f,
+                contentHeight - 8.f
+            });
+
+            container->addChild(label);
+
+            // Create scroll view
+            m_scroll = cocos2d::extension::CCScrollView::create(
+                CCSize{VIEW_WIDTH, VIEW_HEIGHT},
+                container
+            );
+
+            if (!m_scroll) {
+                this->showError(
+                    "Unable to create scroll view."
+                );
+
+                return;
+            }
+
+            m_scroll->setDirection(
+                cocos2d::extension::kCCScrollViewDirectionVertical
+            );
+
+            m_scroll->setBounceable(true);
+
+            m_scroll->setPosition({
+                20.f,
+                35.f
+            });
+
+            m_mainLayer->addChild(m_scroll);
+
+            if (m_status) {
+                m_status->setVisible(false);
+            }
         }
 
-        label->setAnchorPoint({0.f, 1.f});
-        label->setScale(0.45f);
-        label->setColor({230, 230, 230});
+    public:
 
-        // Calculate content height
-        float labelHeight =
-            label->getContentSize().height * label->getScale();
+        // ---------------------------------------------
+        // Popup factory
+        // ---------------------------------------------
 
-        float contentHeight = std::max(
-            195.f,
-            labelHeight + 24.f
-        );
+        static NeoChangelogPopup* create() {
+            auto ret = new NeoChangelogPopup();
 
-        // Configure scroll container
-        container->removeAllChildrenWithCleanup(true);
+            if (ret && ret->init()) {
+                ret->autorelease();
+                return ret;
+            }
 
-        container->setAnchorPoint({0.f, 0.f});
-        container->setContentSize({
-            320.f,
-            contentHeight
-        });
+            CC_SAFE_DELETE(ret);
+            return nullptr;
+        }
 
-        label->setPosition({
-            8.f,
-            contentHeight - 8.f
-        });
+        // ---------------------------------------------
+        // Begin download after popup opens
+        // ---------------------------------------------
 
-        container->addChild(label);
+        void scheduleDownload() {
+            this->scheduleOnce(
+                schedule_selector(NeoChangelogPopup::beginDownload),
+                0.2f
+            );
+        }
+    };
 
-        // Update scroll view
-        m_scroll->setContainer(container);
-        m_scroll->setViewSize({320.f, 195.f});
-        m_scroll->setVisible(true);
-
-        // Hide loading message
-        if (m_status)
-            m_status->setVisible(false);
-    }
-
-public:
-    static NeoChangelogPopup* create() {
-        auto ret = new NeoChangelogPopup();
-
-        if (ret && ret->init()) {
-        ret->autorelease();
-        return ret;
-       }
-
-        CC_SAFE_DELETE(ret);
-        return nullptr;
-    }
-void beginRequest(float) {
-    this->startRequest();
-}
-};
+} // namespace NeoChangelog
 
 // =====================================================
 // MENU LAYER HOOK
 // =====================================================
 
 class $modify(NeoChangelogMenu, MenuLayer) {
+
     bool init() {
         if (!MenuLayer::init())
             return false;
 
-        // Register Geometry Dash node IDs
         NodeIDs::provideFor(this);
 
+        // Find right-side menu
         auto rightMenu = typeinfo_cast<CCMenu*>(
             this->getChildByID("right-side-menu")
         );
@@ -261,6 +353,7 @@ class $modify(NeoChangelogMenu, MenuLayer) {
         if (!rightMenu)
             return true;
 
+        // Find Daily Chest
         auto dailyChest = rightMenu->getChildByID(
             "daily-chest-button"
         );
@@ -272,7 +365,7 @@ class $modify(NeoChangelogMenu, MenuLayer) {
         if (rightMenu->getChildByID("neo-changelog-button"))
             return true;
 
-        // Geometry Dash info icon
+        // Create info icon
         auto sprite = CCSprite::createWithSpriteFrameName(
             "GJ_infoIcon_001.png"
         );
@@ -280,6 +373,7 @@ class $modify(NeoChangelogMenu, MenuLayer) {
         if (!sprite)
             return true;
 
+        // Create menu button
         auto button = CCMenuItemSpriteExtra::create(
             sprite,
             this,
@@ -301,16 +395,20 @@ class $modify(NeoChangelogMenu, MenuLayer) {
         return true;
     }
 
-    void onNeoChangelog(CCObject*) {
-    auto popup = NeoChangelogPopup::create();
+    // ---------------------------------------------
+    // Open changelog
+    // ---------------------------------------------
 
-    if (!popup)
-        return;
-    popup->show();
-    // Start downloading after the popup has opened
-    popup->scheduleOnce(
-        schedule_selector(NeoChangelogPopup::beginRequest),
-        0.15f
-    );
-  }
+    void onNeoChangelog(CCObject*) {
+        auto popup = NeoChangelog::Popup::create();
+
+        if (!popup)
+            return;
+
+        // Display window first
+        popup->show();
+
+        // Start download after opening
+        popup->scheduleDownload();
+    }
 };
