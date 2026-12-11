@@ -1,4 +1,4 @@
-#include <Geode/Geode.hpp
+#include <Geode/Geode.hpp>
 #include <Geode/modify/GManager.hpp>
 #include <Geode/modify/GameManager.hpp>
 using namespace geode::prelude;
