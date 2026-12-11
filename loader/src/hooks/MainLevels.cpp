@@ -84,12 +84,12 @@ class $modify(BoomScrollLayerLevelSelectExt, BoomScrollLayer) {
             CCFileUtils::get()->m_fullPathCache.erase(filename);
 
             if (fileExists(filename)) {
-                auto path =
-                    CCFileUtils::get()->fullPathForFilename(
-                        filename, false
-                    );
+auto path =
+    CCFileUtils::get()->fullPathForFilename(
+        filename, false
+    );
 
-                if (path && *path) {
+if (!path.empty()) {
                     auto read = file::readString(path);
 
                     if (auto err = read.err()) {
