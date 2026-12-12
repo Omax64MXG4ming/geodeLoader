@@ -8,7 +8,7 @@ class $modify(MLE_LocalLevelManager, LocalLevelManager) {
 
         auto filename = "levels/" + utils::numToString(id) + ".txt";
         CCFileUtils::get()->m_fullPathCache.erase(filename.c_str());
-        if (!fileExists(filename.c_str())) {
+           if (!CCFileUtils::get()->isFileExist(filename)) {
             auto newfp = Mod::get()->getConfigDir() / filename;
             file::createDirectoryAll(newfp.parent().value_or("")).err();
             if (auto err = file::writeString(
