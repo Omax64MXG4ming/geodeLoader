@@ -1,15 +1,17 @@
-
 #include <Geode/Geode.hpp>
 #include <Geode/modify/LevelTools.hpp>
 
 #include <Geode/binding/GJGameLevel.hpp>
 #include <Geode/binding/LocalLevelManager.hpp>
+#include "NeoLevelResources.hpp"
 
 using namespace geode::prelude;
 
 class $modify(NeoLevelTools, LevelTools) {
     static GJGameLevel* getLevel(int pLevelID, bool pLoaded) {
-
+     if (pLevelID >= 6001 && pLevelID <= 6012) {
+      NeoLevelResources::sync();
+     }
         struct LevelInfo {
             int id;
             const char* name;
