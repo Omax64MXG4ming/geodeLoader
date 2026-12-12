@@ -52,7 +52,7 @@
         "files": [
     ".nomedia",
     "sounds/*.ogg",
-    "levels/*.txt",
+    "levels.zip",
     "about.md",
     "changelog.md",
     "support.md",
