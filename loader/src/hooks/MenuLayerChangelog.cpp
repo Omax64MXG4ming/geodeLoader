@@ -141,7 +141,7 @@ class $modify(NeoChangelogMenu, MenuLayer) {
 
         // Sprite azul original
         auto sprite = CCSprite::createWithSpriteFrameName(
-            "infoIcon_001.png"
+            "GJ_infoIcon_001.png"
         );
 
         if (!sprite)
