@@ -1,6 +1,7 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/MenuLayer.hpp>
 #include <Geode/ui/MDPopup.hpp>
+#include <Geode/utils/async.hpp>
 #include <Geode/utils/web.hpp>
 
 #include <fstream>
@@ -41,74 +42,75 @@ namespace NeoChangelog {
             file.write(content.data(), content.size());
     }
 
-    static void showMarkdown(const std::string& markdown) {
-        if (markdown.empty()) {
-            FLAlertLayer::create(
-                "Loader Changelog",
-                "No changelog is available.",
-                "OK"
-            )->show();
+    
+static void showMarkdown(const std::string& markdown) {
 
-            return;
-        }
+    auto popup = MDPopup::create(
+        "Loader Changelog",
+        markdown,
+        "Close"
+    );
 
-        auto popup = MDPopup::create(
-            "Loader Changelog",
-            markdown
-        );
+    if (popup) {
+        popup->show();
+    }
+}
 
-        if (popup)
-            popup->show();
+
+static void open(CCObject*) {
+    // Leer caché local
+    auto cached = readCache();
+
+    // Mostrar inmediatamente la última versión disponible
+    if (!cached.empty()) {
+        showMarkdown(cached);
     }
 
-    static void open(CCObject*) {
+    // Solicitud asíncrona
+    async::spawn(
+        web::WebRequest().get(CHANGELOG_URL),
 
-        // Mostrar primero la copia local si existe.
-        // La descarga remota se realiza después.
-        auto cached = readCache();
+        [cached](web::WebResponse response) {
 
-        if (!cached.empty()) {
-            showMarkdown(cached);
-        }
+            if (!response.ok()) {
 
-        // Descargar contenido remoto
-        web::WebRequest request;
-        request.get(CHANGELOG_URL);
-
-        request.fetch().listen(
-            [cached](web::WebResponse* response) {
-
-                if (!response || !response->ok()) {
-                    if (cached.empty()) {
-                        FLAlertLayer::create(
-                            "Changelog",
-                            "Unable to obtain the Loader changelog.",
-                            "OK"
-                        )->show();
-                    }
-
-                    return;
+                if (cached.empty()) {
+                    FLAlertLayer::create(
+                        "Loader Changelog",
+                        "Unable to download the changelog.\n"
+                        "Please check your internet connection.",
+                        "OK"
+                    )->show();
                 }
 
-                auto result = response->string();
-
-                if (!result)
-                    return;
-
-                auto markdown = result.unwrap();
-
-                if (markdown.empty())
-                    return;
-
-                // Guardar copia descargada
-                saveCache(markdown);
-
-                // Mostrar si no se había mostrado una copia local
-                if (cached.empty())
-                    showMarkdown(markdown);
+                return;
             }
-        );
-    }
+
+            auto result = response.string();
+
+            if (!result) {
+                log::warn("Unable to read changelog response");
+                return;
+            }
+
+            auto markdown = result.unwrap();
+
+            if (markdown.empty())
+                return;
+
+            // Guardar la nueva versión
+            saveCache(markdown);
+
+            // Si no había caché, mostrar el contenido descargado
+            if (cached.empty()) {
+                showMarkdown(markdown);
+            }
+
+            log::info("Loader changelog downloaded successfully");
+        }
+    );
+  }
+
 }
 
 class $modify(NeoChangelogMenu, MenuLayer) {
