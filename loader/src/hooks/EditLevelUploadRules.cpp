@@ -222,33 +222,36 @@ class $modify(NeoEditLevelLayer, EditLevelLayer) {
 
         button->setID("neo-upload-rules-button");
 
-        auto menu = CCMenu::create(button, nullptr);
+auto buttonMenu = this->m_buttonMenu;
+if (!buttonMenu)
+    return;
 
-        if (!menu)
-            return;
+// No crear otro CCMenu.
+// Utilizar el menú original del juego.
 
-        menu->setID("neo-upload-rules-menu");
+// Convertir las posiciones de las etiquetas
+// al sistema de coordenadas del menú original.
 
-        // Obtener posiciones reales de las etiquetas
-        auto versionPos = NeoUploadRules::getLabelPosition(
-            this,
-            labels.version
-        );
+auto versionPos = NeoUploadRules::getLabelPosition(
+    this,
+    labels.version
+);
+auto idPos = NeoUploadRules::getLabelPosition(
+    this,
+    labels.id
+);
+CCPoint middle(
+    (versionPos.x + idPos.x) / 2.f,
+    (versionPos.y + idPos.y) / 2.f
+);
+// Convertir a coordenadas locales del menú
+auto localPosition = buttonMenu->convertToNodeSpace(
+    this->convertToWorldSpace(middle)
+);
 
-        auto idPos = NeoUploadRules::getLabelPosition(
-            this,
-            labels.id
-        );
-
-        // Punto medio entre VERSION e ID
-        CCPoint middle(
-            (versionPos.x + idPos.x) / 2.f,
-            (versionPos.y + idPos.y) / 2.f
-        );
-
-        menu->setPosition(middle);
-
-        this->addChild(menu, 100);
+// Añadir solamente el botón
+button->setPosition(localPosition);
+buttonMenu->addChild(button, 100);
     }
 
     void onUploadRules(CCObject*) {
