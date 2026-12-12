@@ -5,132 +5,96 @@
 
 using namespace geode::prelude;
 
-#include <string>
-
 namespace NeoLevelResources {
 
-    static bool synced = false;
+bool sync() {
+    auto mod = Mod::get();
 
-    void sync() {
-        if (synced)
-            return;
+    auto sourceDir = mod->getResourcesDir() / "levels";
+    auto targetDir = mod->getConfigDir() / "levels";
+    auto managedDir = targetDir / ".neo-managed";
 
-        synced = true;
+    auto entries = file::readDirectory(sourceDir);
 
-        auto mod = Mod::get();
-
-        if (!mod)
-            return;
-
-        // Resources unpacked by Geode
-        auto sourceDir =
-            mod->getResourcesDir() / "levels";
-
-        // Persistent local level directory
-        auto targetDir =
-            mod->getConfigDir() / "levels";
-
-        // Previous versions managed by Neo PS
-        auto managedDir =
-            targetDir / ".neo-managed";
-
-        if (auto err = file::createDirectoryAll(targetDir).err()) {
-            log::error("NeoLevels: {}", err);
-            return;
-        }
-
-        if (auto err = file::createDirectoryAll(managedDir).err()) {
-            log::error("NeoLevels: {}", err);
-            return;
-        }
-
-        auto entries = file::readDirectory(sourceDir);
-
-        if (auto err = entries.err()) {
-            log::warn("NeoLevels: No packaged levels found: {}", err);
-            return;
-        }
-
-        for (auto const& entry : entries.unwrap()) {
-            auto fullName = entry.string();
-
-            auto separator = fullName.find_last_of("/\\");
-            auto name = fullName.substr(
-                separator == std::string::npos
-                    ? 0
-                    : separator + 1
-            );
-
-            // Only install level TXT files
-            if (name.size() < 5 ||
-                name.substr(name.size() - 4) != ".txt")
-                continue;
-
-            auto source = file::readString(entry);
-
-            if (auto err = source.err()) {
-                log::warn("NeoLevels: Cannot read {}: {}", name, err);
-                continue;
-            }
-
-            auto destination = targetDir / name;
-            auto previous = managedDir / name;
-
-            auto installed = file::readString(destination);
-            auto baseline = file::readString(previous);
-
-            // New level: install it.
-            if (!installed.isOk()) {
-                auto content = source.unwrap();
-
-                if (auto err = file::writeStringSafe(
-                    previous, content
-                ).err()) {
-                    log::error("NeoLevels: {}", err);
-                    continue;
-                }
-
-                if (auto err = file::writeStringSafe(
-                    destination, content
-                ).err()) {
-                    log::error("NeoLevels: {}", err);
-                }
-
-                continue;
-            }
-
-            // Existing file without a Neo PS baseline:
-            // treat it as manually installed.
-            if (!baseline.isOk()) {
-                log::debug("NeoLevels: Preserving manual {}", name);
-                continue;
-            }
-
-            // User modified an installed level.
-            if (installed.unwrap() != baseline.unwrap()) {
-                log::debug("NeoLevels: Preserving edited {}", name);
-                continue;
-            }
-
-            // Update only when the packaged version changed.
-            if (installed.unwrap() != source.unwrap()) {
-                if (auto err = file::writeStringSafe(
-                    destination, source.unwrap()
-                ).err()) {
-                    log::error("NeoLevels: {}", err);
-                    continue;
-                }
-
-                if (auto err = file::writeStringSafe(
-                    previous, source.unwrap()
-                ).err()) {
-                    log::error("NeoLevels baseline: {}", err);
-                }
-
-                log::info("NeoLevels: Updated {}", name);
-            }
-        }
-
-        log::info("NeoLevels: Synchronization completed");
+    if (!entries) {
+        log::warn("NeoLevels: Resources directory unavailable");
+        return false;
     }
+
+    if (auto err = file::createDirectoryAll(targetDir).err()) {
+        log::error("NeoLevels: {}", err);
+        return false;
+    }
+
+    if (auto err = file::createDirectoryAll(managedDir).err()) {
+        log::error("NeoLevels: {}", err);
+        return false;
+    }
+
+    for (auto const& entry : entries.unwrap()) {
+        auto name = entry.filename().string();
+
+        if (name.size() < 5 ||
+            name.substr(name.size() - 4) != ".txt")
+            continue;
+
+        auto source = file::readString(entry);
+
+        if (!source) {
+            log::warn("NeoLevels: Cannot read {}", name);
+            continue;
+        }
+
+        auto destination = targetDir / name;
+        auto baseline = managedDir / name;
+
+        auto current = file::readString(destination);
+        auto previous = file::readString(baseline);
+
+        // New managed level
+        if (!current) {
+            auto content = source.unwrap();
+
+            if (auto err = file::writeStringSafe(
+                destination, content
+            ).err()) {
+                log::error("NeoLevels: {}", err);
+                continue;
+            }
+
+            file::writeStringSafe(baseline, content).err();
+            continue;
+        }
+
+        // Preserve files not previously managed
+        if (!previous) {
+            log::debug("NeoLevels: Preserving {}", name);
+            continue;
+        }
+
+        // Preserve user modifications
+        if (current.unwrap() != previous.unwrap()) {
+            log::debug("NeoLevels: User modification detected: {}", name);
+            continue;
+        }
+
+        // Update unchanged managed files
+        if (current.unwrap() != source.unwrap()) {
+            auto content = source.unwrap();
+
+            if (auto err = file::writeStringSafe(
+                destination, content
+            ).err()) {
+                log::error("NeoLevels: {}", err);
+                continue;
+            }
+
+            file::writeStringSafe(baseline, content).err();
+        }
+    }
+
+    log::info("NeoLevels: Synchronization completed");
+    return true;
+}
+
 }
