@@ -45,7 +45,7 @@ void begin(
 
     discardPopup();
 
-    m_callback = std::move(callback);
+    callback = std::move(callback);
 
     m_songs = pSongs;
     m_queue = pSongs;
