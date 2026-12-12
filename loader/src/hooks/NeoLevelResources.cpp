@@ -32,7 +32,7 @@ bool sync() {
     }
 
     for (auto const& entry : entries.unwrap()) {
-        auto name = entry.filename().string();
+        auto name = entry.filename()->string();
 
         if (name.size() < 5 ||
             name.substr(name.size() - 4) != ".txt")
