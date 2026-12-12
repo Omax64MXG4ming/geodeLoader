@@ -6,13 +6,6 @@ class $modify(MLE_LocalLevelManager, LocalLevelManager) {
     std::string getMainLevelString(int id) {
         //log::debug("{}({})", __FUNCTION__, id);
     // If is in Local Path
-auto filename = utils::numToString(id) + ".txt";
-auto localPath =
-    Mod::get()->getConfigDir() / "levels" / filename;
-auto read = file::readString(localPath);
-if (read) {
-    return read.unwrap();
-}
         auto filename = "levels/" + utils::numToString(id) + ".txt";
         CCFileUtils::get()->m_fullPathCache.erase(filename.c_str());
            if (!CCFileUtils::get()->isFileExist(filename)) {
