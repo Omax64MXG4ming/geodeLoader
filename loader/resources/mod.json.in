@@ -50,15 +50,15 @@
             "swelve/*.png"
         ],
         "files": [
-            ".nomedia",
-            "sounds/*.ogg",
-			"levels/*.txt",
-            "about.md",
-            "changelog.md",
-            "support.md",
-            "mod.json",
-		    "shaders/*.glsl",
-            "version"
+    ".nomedia",
+    "sounds/*.ogg",
+    "levels/*.txt",
+    "about.md",
+    "changelog.md",
+    "support.md",
+    "mod.json",
+    "shaders/*.glsl",
+    "version"
         ],
         "spritesheets": {
             "LogoSheet": [
