@@ -23,8 +23,7 @@ class $modify(NeoMenuMusicCheck, MenuLayer) {
             "Missing songs: <cy>" +
             std::to_string(missing.size()) +
             "</c>\n\n"
-            "Would you like to download them now?",
-            "But wait, If you have active mobile data now, don't do it.",
+            "Would you like to download them now? But wait, If you have active mobile data now, don't do it.",
 
             "Cancel",
             "Download",
