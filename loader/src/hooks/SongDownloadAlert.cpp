@@ -44,14 +44,13 @@ void begin(
     if (m_active) return;
 
     discardPopup();
-
-    callback = std::move(callback);
+    m_callback = std::move(callback);
 
     m_songs = pSongs;
     m_queue = pSongs;
     m_attempts.clear();
 
-    m_total = (int)pSongs.size();
+    m_total = static_cast<int>(pSongs.size());
     m_done = 0;
     m_current = 0;
 
