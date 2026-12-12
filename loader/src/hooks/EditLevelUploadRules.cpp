@@ -136,41 +136,34 @@ namespace NeoUploadRules {
         return value;
     }
 
-    static void findLabels(CCNode* root, LabelPositions& labels) {
+static void findLabels(CCNode* root, LabelPositions& labels) {
+    if (!root)
+        return;
+    // Geode 5/6: iterador moderno de Cocos
+    for (CCNode* child : root->getChildrenExt()) {
 
-        if (!root || !root->getChildren())
-            return;
+        if (!child)
+            continue;
 
-        CCObject* object = nullptr;
-
-        CCARRAY_FOREACH(root->getChildren(), object) {
-
-            auto child = typeinfo_cast<CCNode*>(object);
-
-            if (!child)
-                continue;
-
-            auto label = typeinfo_cast<CCLabelBMFont*>(child);
-
-            if (label && label->getString()) {
-
-                auto text = lower(label->getString());
-
-                if (!labels.version &&
-                    text.find("version") != std::string::npos) {
-                    labels.version = label;
-                }
-
-                if (!labels.id &&
-                    (text.find("id:") != std::string::npos ||
-                     text == "id")) {
-                    labels.id = label;
-                }
+        auto label = typeinfo_cast<CCLabelBMFont*>(child);
+        if (label && label->getString()) {
+            auto text = lower(label->getString());
+            if (!labels.version &&
+                text.find("version") != std::string::npos) {
+                labels.version = label;
             }
 
-            findLabels(child, labels);
+            if (!labels.id &&
+                (text.find("id:") != std::string::npos ||
+                 text == "id")) {
+                labels.id = label;
+            }
         }
+
+        // Buscar también dentro de los nodos hijos
+        findLabels(child, labels);
     }
+}
 
     static CCPoint getLabelPosition(
         CCNode* root,
