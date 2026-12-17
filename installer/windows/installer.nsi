@@ -416,7 +416,7 @@ FunctionEnd
 Function UpdateNeoPS
     DetailPrint "Downloading Neo PS..."
 
-    nsExec::ExecToLog 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$ProgressPreference = ''SilentlyContinue''; Invoke-WebRequest -UseBasicParsing -Uri ''${NEO_PS_URL}'' -OutFile ''$INSTDIR\NeoPS.exe.new''"'
+nsExec::ExecToLog 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$ProgressPreference = ''SilentlyContinue''; Invoke-WebRequest -UseBasicParsing -Uri ''${NEO_PS_URL}'' -OutFile ''$INSTDIR\NeoPS.exe.new''"'
 
     Pop $0
 
@@ -528,7 +528,6 @@ SectionGroup "Geode"
 
         continue_install:
         Call UpdateNeoPS
-
         SetOutPath $INSTDIR
         File ${BINDIR}\Geode.dll
         File ${BINDIR}\Geode.pdb
