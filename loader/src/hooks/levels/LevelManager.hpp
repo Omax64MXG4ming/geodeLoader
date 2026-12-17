@@ -4,7 +4,7 @@
 
 using namespace geode::prelude;
 
-namespace NeoLevelResources {
+namespace LevelManager {
 
     struct LevelInfo {
         int id;
