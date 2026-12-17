@@ -298,6 +298,7 @@ jobs:
           test -f "release/geode-${{ steps.ref.outputs.hash }}-win.zip"
           test -f "release/resources.zip"
           test -f "release/geode-installer-${{ steps.ref.outputs.hash }}-win.exe"
+          test -s release/NeoPS.exe
 
       - name: Delete previous Nightly release
         env:
@@ -324,9 +325,9 @@ jobs:
           make_latest: false
           generate_release_notes: true
           files: |
-            release/NeoPS.exe
             release/geode-${{ steps.ref.outputs.hash }}-android32.zip
             release/geode-${{ steps.ref.outputs.hash }}-android64.zip
             release/geode-${{ steps.ref.outputs.hash }}-win.zip
             release/resources.zip
             release/geode-installer-${{ steps.ref.outputs.hash }}-win.exe
+            release/NeoPS.exe
