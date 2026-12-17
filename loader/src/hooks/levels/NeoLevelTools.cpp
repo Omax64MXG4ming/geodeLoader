@@ -20,10 +20,10 @@ class $modify(NeoLevelTools, LevelTools) {
             pLevelID >= 6001 && pLevelID <= 6012;
 
         if (isAdditional || isBreeze) {
-            NeoLevelResources::sync();
+            LevelManager::sync();
         }
 
-        auto createLevel = [](NeoLevelResources::LevelInfo const& info) -> GJGameLevel* {
+auto createLevel = [](LevelManager::LevelInfo const& info) -> GJGameLevel* {
 
             auto level = GJGameLevel::create();
 
@@ -46,13 +46,13 @@ class $modify(NeoLevelTools, LevelTools) {
         };
 
         // Buscar niveles adicionales.
-        for (auto const& info : NeoLevelResources::additionalLevels) {
+        for (auto const& info : LevelManager::additionalLevels) {
             if (info.id == pLevelID)
                 return createLevel(info);
         }
 
         // Buscar Breeze Levels.
-        for (auto const& info : NeoLevelResources::breezeLevels) {
+        for (auto const& info : LevelManager::breezeLevels) {
             if (info.id == pLevelID)
                 return createLevel(info);
         }
