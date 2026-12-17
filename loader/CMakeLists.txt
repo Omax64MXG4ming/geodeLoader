@@ -71,6 +71,7 @@ file(GLOB SOURCES CONFIGURE_DEPENDS
 	src/hooks/neops/*.cpp
 	src/hooks/levels/*.cpp
 	src/hooks/modify/*.cpp
+	src/hooks/hack/*.cpp
 	src/ids/*.cpp
 	src/internal/*.cpp
 	src/server/*.cpp
