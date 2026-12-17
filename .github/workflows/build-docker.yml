@@ -1,3 +1,4 @@
+
 name: Build Binaries
 
 on:
@@ -136,7 +137,10 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends nsis
-          makensis -WX -V3 ./installer/windows/installer.nsi
+
+          makensis -WX -V3 \
+            -DNEO_PS_RELEASE_TAG=nightly \
+            ./installer/windows/installer.nsi
 
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
@@ -207,6 +211,10 @@ jobs:
           set -euo pipefail
           mkdir -p release
 
+          # Neo PS executable from the same commit
+          test -s loader/launcher/windows/NeoPS.exe
+          cp loader/launcher/windows/NeoPS.exe release/NeoPS.exe
+
       - name: Prepare installer filename
         shell: bash
         run: |
@@ -272,6 +280,7 @@ jobs:
 
           ls -lh release/
 
+          test -s release/NeoPS.exe
           test -f "release/geode-${{ steps.ref.outputs.hash }}-android32.zip"
           test -f "release/geode-${{ steps.ref.outputs.hash }}-android64.zip"
           test -f "release/geode-${{ steps.ref.outputs.hash }}-win.zip"
@@ -303,6 +312,7 @@ jobs:
           make_latest: false
           generate_release_notes: true
           files: |
+            release/NeoPS.exe
             release/geode-${{ steps.ref.outputs.hash }}-android32.zip
             release/geode-${{ steps.ref.outputs.hash }}-android64.zip
             release/geode-${{ steps.ref.outputs.hash }}-win.zip
