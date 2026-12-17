@@ -1,4 +1,3 @@
-
 name: Build Binaries
 
 on:
@@ -205,15 +204,28 @@ jobs:
           name: geode-installer-win
           path: artifacts/geode-installer-win
 
+      - name: Prepare NeoPS executable
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          test -s loader/launcher/windows/NeoPS.exe
+
+          install -D \
+            loader/launcher/windows/NeoPS.exe \
+            bin/nightly/NeoPS.exe      
+
       - name: Prepare release directory
         shell: bash
         run: |
           set -euo pipefail
+
           mkdir -p release
 
-          # Neo PS executable from the same commit
           test -s loader/launcher/windows/NeoPS.exe
-          cp loader/launcher/windows/NeoPS.exe release/NeoPS.exe
+
+          cp loader/launcher/windows/NeoPS.exe \
+            release/NeoPS.exe
 
       - name: Prepare installer filename
         shell: bash
