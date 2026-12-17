@@ -7,6 +7,9 @@ on:
 
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   publish:
     name: Upload Release Info
@@ -23,8 +26,8 @@ jobs:
           result-encoding: string
           script: |
             const releases = await github.rest.repos.listReleases({
-              owner: "${{ github.repository_owner }}",
-              repo: "${{ github.event.repository.name }}",
+              owner: context.repo.owner,
+              repo: context.repo.repo,
               per_page: 10
             });
 
@@ -38,6 +41,41 @@ jobs:
 
             core.setOutput("PRERELEASE", release.prerelease);
             core.setOutput("TAG", release.tag_name);
+
+      - name: Checkout release source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.fetch-release.outputs.TAG }}
+          path: release-source
+
+      - name: Verify NeoPS.exe
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          SOURCE="release-source/loader/launcher/windows/NeoPS.exe"
+
+          if [ ! -s "$SOURCE" ]; then
+            echo "ERROR: NeoPS.exe not found in release source."
+            exit 1
+          fi
+
+          cp "$SOURCE" NeoPS.exe
+
+          if [ "$(stat -c%s NeoPS.exe)" -lt 1024 ]; then
+            echo "ERROR: NeoPS.exe is invalid."
+            exit 1
+          fi
+
+      - name: Upload NeoPS.exe to Stable Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.fetch-release.outputs.TAG }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          gh release upload "$TAG" NeoPS.exe --clobber
 
       - name: Generate release data
         id: release-data
