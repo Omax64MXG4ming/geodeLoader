@@ -339,12 +339,6 @@
 
 !define BINDIR ..\..\bin\nightly
 
-!ifndef NEO_PS_RELEASE_TAG
-    !define NEO_PS_RELEASE_TAG "nightly"
-!endif
-
-!define NEO_PS_URL "https://github.com/Omax64MXG4ming/geodeLoader/releases/download/${NEO_PS_RELEASE_TAG}/NeoPS.exe"
-
 ; installer
 
 Var geode.DirectoryPage.ErrorText
@@ -527,8 +521,12 @@ SectionGroup "Geode"
                 Quit
 
         continue_install:
-        Call UpdateNeoPS
         SetOutPath $INSTDIR
+
+        ; Neo PS executable
+        File ${BINDIR}\NeoPS.exe
+
+        ; Geode Loader files
         File ${BINDIR}\Geode.dll
         File ${BINDIR}\Geode.pdb
         File ${BINDIR}\GeodeUpdater.exe
@@ -615,7 +613,9 @@ Function un.onInit
 FunctionEnd
 Section "Uninstall"
     DeleteRegKey /ifempty HKCU "Software\Geode"
+
     Delete $INSTDIR\GeodeUninstaller.exe
+    Delete $INSTDIR\NeoPS.exe
     Delete $INSTDIR\Geode.dll
     Delete $INSTDIR\Geode.pdb
     Delete $INSTDIR\Geode.lib
