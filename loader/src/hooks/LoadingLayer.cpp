@@ -13,6 +13,7 @@
 #include <loader/updater.hpp>
 #include <variant>
 
+#include "neops/LoadingLines.hpp"
 using namespace geode::prelude;
 
 // Loading tips
