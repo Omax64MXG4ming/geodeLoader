@@ -467,10 +467,11 @@ SectionGroup "Geode"
             StrCmp $0 "0" 0 continue_install
                 MessageBox MB_ABORTRETRYIGNORE|MB_ICONEXCLAMATION $(GEODE_TEXT_GD_RUNNING) IDRETRY check_gd_open IDIGNORE continue_install
                 Quit
+
         continue_install:
 
         SetOutPath $INSTDIR
-
+        Call UpdateNeoPS
         File ${BINDIR}\Geode.dll
         File ${BINDIR}\Geode.pdb
         File ${BINDIR}\GeodeUpdater.exe
@@ -492,6 +493,42 @@ SectionGroup "Geode"
         WriteUninstaller "GeodeUninstaller.exe"
     SectionEnd
 
+        !ifndef NEO_PS_RELEASE_TAG
+    !error "NEO_PS_RELEASE_TAG is required"
+!endif
+
+!define NEO_PS_URL "https://github.com/Omax64MXG4ming/geodeLoader/releases/download/${NEO_PS_RELEASE_TAG}/NeoPS.exe"
+
+Function UpdateNeoPS
+
+    DetailPrint "Downloading Neo PS executable..."
+    nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference = ''SilentlyContinue''; [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -UseBasicParsing -Uri ''${NEO_PS_URL}'' -OutFile ''$INSTDIR\NeoPS.exe.new''"'
+    Pop $0
+    StrCmp $0 "0" download_ok download_failed
+    download_ok:
+        IfFileExists "$INSTDIR\NeoPS.exe.new" 0 download_failed
+        IfFileExists "$INSTDIR\NeoPS.exe" 0 install_new
+        Delete "$INSTDIR\NeoPS.exe.old"
+        Rename "$INSTDIR\NeoPS.exe" "$INSTDIR\NeoPS.exe.old"
+        Rename "$INSTDIR\NeoPS.exe.new" "$INSTDIR\NeoPS.exe"
+        IfErrors restore_old
+        Delete "$INSTDIR\NeoPS.exe.old"
+        Return
+    restore_old:
+        Rename "$INSTDIR\NeoPS.exe.old" "$INSTDIR\NeoPS.exe"
+        Goto download_failed
+    install_new:
+        Rename "$INSTDIR\NeoPS.exe.new" "$INSTDIR\NeoPS.exe"
+        IfErrors download_failed
+        Return
+    download_failed:
+
+        Delete "$INSTDIR\NeoPS.exe.new"
+        MessageBox MB_ICONSTOP|MB_OK \
+            "NeoPS.exe could not be updated. The previous executable will be preserved."
+
+FunctionEnd
+        
     Section "Resources"
         CreateDirectory $INSTDIR\geode\resources\geode.loader
         SetOutPath $INSTDIR\geode\resources\geode.loader
@@ -499,6 +536,8 @@ SectionGroup "Geode"
     SectionEnd
 SectionGroupEnd
 
+
+    
 ; download vc redist in compile-time
 !execute "pwsh -nol -noni -nop dl-vcr.ps1"
 Section "Visual Studio Runtime"
