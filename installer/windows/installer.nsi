@@ -472,10 +472,6 @@ Section "Loader" LOADER_SECTION
 
     continue_install:
         SetOutPath $INSTDIR
-
-        ; Install Neo PS executable
-        File ${BINDIR}\NeoPS.exe
-
         ; Install Geode Loader
         File ${BINDIR}\Geode.dll
         File ${BINDIR}\Geode.pdb
@@ -566,7 +562,6 @@ Section "Uninstall"
     DeleteRegKey /ifempty HKCU "Software\Geode"
 
     Delete $INSTDIR\GeodeUninstaller.exe
-    Delete $INSTDIR\NeoPS.exe
     Delete $INSTDIR\Geode.dll
     Delete $INSTDIR\Geode.pdb
     Delete $INSTDIR\Geode.lib
