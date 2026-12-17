@@ -66,6 +66,7 @@ file(GLOB SOURCES CONFIGURE_DEPENDS
 	src/core/*.cpp
 	src/hooks/*.cpp
 	src/Blur/*.cpp
+	src/hooks/Geode/*.cpp
 	src/hooks/neops/*.cpp
 	src/hooks/levels/*.cpp
 	src/hooks/modify/*.cpp
