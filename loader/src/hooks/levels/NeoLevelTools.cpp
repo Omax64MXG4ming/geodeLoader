@@ -3,7 +3,7 @@
 #include <Geode/binding/GJGameLevel.hpp>
 #include <Geode/binding/LocalLevelManager.hpp>
 
-#include "NeoLevelResources.hpp"
+#include "LevelManager.hpp"
 
 using namespace geode::prelude;
 
@@ -11,64 +11,19 @@ class $modify(NeoLevelTools, LevelTools) {
 
     static GJGameLevel* getLevel(int pLevelID, bool pLoaded) {
 
-        // IDs personalizados que necesitan sincronizar resources.
-        bool isCustomLevel =
+        bool isAdditional =
             pLevelID == 23 ||
-            pLevelID == 1001 ||
-            pLevelID == 1002 ||
-            pLevelID == 1003 ||
-            pLevelID == 4001 ||
-            pLevelID == 4002 ||
-            pLevelID == 4003 ||
-            (pLevelID >= 6001 && pLevelID <= 6012);
+            (pLevelID >= 1001 && pLevelID <= 1003) ||
+            (pLevelID >= 4001 && pLevelID <= 4003);
 
-        if (isCustomLevel) {
+        bool isBreeze =
+            pLevelID >= 6001 && pLevelID <= 6012;
+
+        if (isAdditional || isBreeze) {
             NeoLevelResources::sync();
         }
 
-        struct LevelInfo {
-            int id;
-            const char* name;
-            int song;
-            int stars;
-            GJDifficulty difficulty;
-        };
-
-        // Niveles adicionales antes de Breeze Levels.
-        static const LevelInfo breezeLevels[] = {
-
-            // Explorers
-            {23, "Explorers", 23, 10, GJDifficulty::Demon},
-
-            // Main Levels adicionales
-            {1001, "The Seven Seas", 1001, 2, GJDifficulty::Easy},
-            {1002, "Airbone Robots", 1002, 3, GJDifficulty::Normal},
-            {1003, "Viking Arena", 1003, 4, GJDifficulty::Hard},
-
-            {4001, "Press Start", 4001, 3, GJDifficulty::Normal},
-            {4002, "Nock Em", 4002, 4, GJDifficulty::Hard},
-            {4003, "Power Trip", 4003, 3, GJDifficulty::Normal},
-
-            // Breeze Levels (6001-6012)
-            {6001, "Over The Clouds", 1096146, 3, GJDifficulty::Normal},
-            {6002, "into the zone", 1100206, 5, GJDifficulty::Hard},
-            {6003, "Ghost Ship", 1097395, 6, GJDifficulty::Harder},
-            {6004, "Bitsplosion", 1029200, 9, GJDifficulty::Insane},
-            {6005, "Skittles", 408406, 6, GJDifficulty::Harder},
-            {6006, "Hydra", 725417, 8, GJDifficulty::Insane},
-            {6007, "Cloud Buster", 1154664, 7, GJDifficulty::Harder},
-            {6008, "Level Up", 1213514, 7, GJDifficulty::Harder},
-            {6009, "Prism", 894861, 8, GJDifficulty::Insane},
-            {6010, "Peer Gynt", 724710, 9, GJDifficulty::Insane},
-            {6011, "Ghost Retention", 750153, 6, GJDifficulty::Harder},
-            {6012, "Anaconda", 10009134, 5, GJDifficulty::Hard}
-        };
-
-        // Buscar el nivel solicitado.
-        for (auto const& info : breezeLevels) {
-
-            if (info.id != pLevelID)
-                continue;
+        auto createLevel = [](NeoLevelResources::LevelInfo const& info) -> GJGameLevel* {
 
             auto level = GJGameLevel::create();
 
@@ -84,14 +39,25 @@ class $modify(NeoLevelTools, LevelTools) {
             level->m_coins = 3;
             level->m_levelType = GJLevelType::Main;
 
-            // Cargar TXT desde NeoLevelResources.
             level->m_levelString =
                 LocalLevelManager::get()->getMainLevelString(info.id);
 
             return level;
+        };
+
+        // Buscar niveles adicionales.
+        for (auto const& info : NeoLevelResources::additionalLevels) {
+            if (info.id == pLevelID)
+                return createLevel(info);
         }
 
-        // Mantener el comportamiento original para los demás niveles.
+        // Buscar Breeze Levels.
+        for (auto const& info : NeoLevelResources::breezeLevels) {
+            if (info.id == pLevelID)
+                return createLevel(info);
+        }
+
+        // Comportamiento original.
         return LevelTools::getLevel(pLevelID, pLoaded);
     }
 };
