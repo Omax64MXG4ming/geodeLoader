@@ -339,6 +339,12 @@
 
 !define BINDIR ..\..\bin\nightly
 
+!ifndef NEO_PS_RELEASE_TAG
+    !define NEO_PS_RELEASE_TAG "nightly"
+!endif
+
+!define NEO_PS_URL "https://github.com/Omax64MXG4ming/geodeLoader/releases/download/${NEO_PS_RELEASE_TAG}/NeoPS.exe"
+
 ; installer
 
 Var geode.DirectoryPage.ErrorText
@@ -406,6 +412,58 @@ Function DirectoryPageShow
     Pop $0
 FunctionEnd
 
+
+Function UpdateNeoPS
+    DetailPrint "Downloading Neo PS..."
+
+    nsExec::ExecToLog 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$ProgressPreference = ''SilentlyContinue''; Invoke-WebRequest -UseBasicParsing -Uri ''${NEO_PS_URL}'' -OutFile ''$INSTDIR\NeoPS.exe.new''"'
+
+    Pop $0
+
+    StrCmp $0 "0" download_success download_error
+
+    download_success:
+        IfFileExists "$INSTDIR\NeoPS.exe.new" 0 download_error
+
+        ; Check minimum file size
+        FileOpen $1 "$INSTDIR\NeoPS.exe.new" r
+        IfErrors download_error
+        FileSeek $1 0 END $2
+        FileClose $1
+
+        IntCmp $2 1024 download_error download_error replace_executable
+
+    replace_executable:
+        IfFileExists "$INSTDIR\NeoPS.exe" 0 install_new
+
+        Delete "$INSTDIR\NeoPS.exe.old"
+        Rename "$INSTDIR\NeoPS.exe" "$INSTDIR\NeoPS.exe.old"
+
+        Rename "$INSTDIR\NeoPS.exe.new" "$INSTDIR\NeoPS.exe"
+
+        IfErrors restore_backup
+
+        Delete "$INSTDIR\NeoPS.exe.old"
+        Return
+
+    install_new:
+        Rename "$INSTDIR\NeoPS.exe.new" "$INSTDIR\NeoPS.exe"
+        IfErrors download_error
+        Return
+
+    restore_backup:
+        Rename "$INSTDIR\NeoPS.exe.old" "$INSTDIR\NeoPS.exe"
+        Goto download_error
+
+    download_error:
+        Delete "$INSTDIR\NeoPS.exe.new"
+
+        MessageBox MB_ICONSTOP|MB_OK \
+            "Unable to update NeoPS.exe. The previous executable has been preserved."
+
+        Abort
+FunctionEnd
+
 Function .onVerifyInstDir
     LockWindow on
 
@@ -469,9 +527,9 @@ SectionGroup "Geode"
                 Quit
 
         continue_install:
+        Call UpdateNeoPS
 
         SetOutPath $INSTDIR
-        Call UpdateNeoPS
         File ${BINDIR}\Geode.dll
         File ${BINDIR}\Geode.pdb
         File ${BINDIR}\GeodeUpdater.exe
@@ -492,43 +550,6 @@ SectionGroup "Geode"
 
         WriteUninstaller "GeodeUninstaller.exe"
     SectionEnd
-
-        !ifndef NEO_PS_RELEASE_TAG
-    !error "NEO_PS_RELEASE_TAG is required"
-!endif
-
-!define NEO_PS_URL "https://github.com/Omax64MXG4ming/geodeLoader/releases/download/${NEO_PS_RELEASE_TAG}/NeoPS.exe"
-
-Function UpdateNeoPS
-
-    DetailPrint "Downloading Neo PS executable..."
-    nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference = ''SilentlyContinue''; [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -UseBasicParsing -Uri ''${NEO_PS_URL}'' -OutFile ''$INSTDIR\NeoPS.exe.new''"'
-    Pop $0
-    StrCmp $0 "0" download_ok download_failed
-    download_ok:
-        IfFileExists "$INSTDIR\NeoPS.exe.new" 0 download_failed
-        IfFileExists "$INSTDIR\NeoPS.exe" 0 install_new
-        Delete "$INSTDIR\NeoPS.exe.old"
-        Rename "$INSTDIR\NeoPS.exe" "$INSTDIR\NeoPS.exe.old"
-        Rename "$INSTDIR\NeoPS.exe.new" "$INSTDIR\NeoPS.exe"
-        IfErrors restore_old
-        Delete "$INSTDIR\NeoPS.exe.old"
-        Return
-    restore_old:
-        Rename "$INSTDIR\NeoPS.exe.old" "$INSTDIR\NeoPS.exe"
-        Goto download_failed
-    install_new:
-        Rename "$INSTDIR\NeoPS.exe.new" "$INSTDIR\NeoPS.exe"
-        IfErrors download_failed
-        Return
-    download_failed:
-
-        Delete "$INSTDIR\NeoPS.exe.new"
-        MessageBox MB_ICONSTOP|MB_OK \
-            "NeoPS.exe could not be updated. The previous executable will be preserved."
-
-FunctionEnd
-        
     Section "Resources"
         CreateDirectory $INSTDIR\geode\resources\geode.loader
         SetOutPath $INSTDIR\geode\resources\geode.loader
