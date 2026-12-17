@@ -17,7 +17,7 @@
 using namespace geode::prelude;
 
 // Loading tips
-#include "LoadingLines.hpp"
+#include "neops/LoadingLines.hpp"
 #include <random>
 
 // LoadingLayer
