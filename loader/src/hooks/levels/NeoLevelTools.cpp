@@ -3,6 +3,7 @@
 #include <Geode/binding/GJGameLevel.hpp>
 #include <Geode/binding/LocalLevelManager.hpp>
 
+#include "NeoLevelResources.hpp"
 #include "LevelManager.hpp"
 
 using namespace geode::prelude;
@@ -20,7 +21,7 @@ class $modify(NeoLevelTools, LevelTools) {
             pLevelID >= 6001 && pLevelID <= 6012;
 
         if (isAdditional || isBreeze) {
-            LevelManager::sync();
+            NeoLevelResources::sync();
         }
 
 auto createLevel = [](LevelManager::LevelInfo const& info) -> GJGameLevel* {
