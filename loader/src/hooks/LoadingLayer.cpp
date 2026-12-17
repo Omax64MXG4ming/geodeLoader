@@ -6,77 +6,33 @@
 #include <Geode/utils/NodeIDs.hpp>
 #include <Geode/utils/cocos.hpp>
 #include <array>
-#include <random>
+
 #include <fmt/format.h>
 #include <loader/LoaderImpl.hpp>
 #include <loader/console.hpp>
 #include <loader/updater.hpp>
 #include <variant>
 
+
 using namespace geode::prelude;
 
 // Loading tips
-static std::vector<std::string> getLines() {
-    return {
-        "Welcome to Neo PS!",
-        "Que Quieres",
-        "Modified by Omar Studios Inc",
-        "Maxwell House is in The World",
-        "Pebbles",
-        "The SDK",
-        "Minecraft",
-        "itzkjohn :fire:",
-        "More than 61 FPS on the game",
-        "plus mod, i remember Plus GDPS...",
-        "GTA VI is Out (Bugs)",
-        "Hola Compa",
-        "Aver,Aver,Aver, como esta eso?",
-        "BEST FUTBOL GAME EVER :keydemon:",
-        "I know you, you are thst player",
-        "Geode Inc",
-        "There was a time when a cube saw a spike and jumped over it.",
-        "you data has been Losed",
-        "F",
-        "Robert Has Been Renovated",
-        "Emmanuel Was Here Fixing The Server",
-        "Emmanuel",
-        "Son Hermano",
-        "Bruh",
-        "Trying to Solve your IP",
-        "Wdym",
-        "F***, i dont see you",
-        "MenuLayer has Crashed, Exiting The Game",
-        "Nothing Here yet",
-        "2.21 in middles of 2027",
-        "Neo PS",
-        "Ese,Viste el Pajarito ese en el Campo :eyes:",
-        "No te dejo entrar",
-        "Powered By PowerPoint",
-        "Give and CP only for AFK",
-        "Android TV",
-        "Oye, que vas a hacer con lo que dijiste",
-        "Ah?, espera, porque me despiertas",
-        "Nada mas vine a jugar contigo"
-    };
-}
+#include "LoadingLines.hpp"
+#include <random>
 
 // LoadingLayer
 class $modify(MyLoadingLayer, LoadingLayer) {
     bool init(bool refresh) {
         if (!LoadingLayer::init(refresh))
             return false;
-
         static std::mt19937 rng(std::random_device{}());
-
         auto lines = getLines();
 
         if (lines.empty())
             return true;
 
         std::uniform_int_distribution<size_t> dist(0, lines.size() - 1);
-
         auto const& chosen = lines[dist(rng)];
-
         if (m_textArea) {
             m_textArea->setString(chosen.c_str());
         }
@@ -84,7 +40,7 @@ class $modify(MyLoadingLayer, LoadingLayer) {
         return true;
     }
 };
-
+// end of Tips
 struct CustomLoadingLayer : Modify<CustomLoadingLayer, LoadingLayer> {
     struct Fields {
         bool m_menuDisabled = false;
@@ -174,7 +130,9 @@ struct CustomLoadingLayer : Modify<CustomLoadingLayer, LoadingLayer> {
 
     void setupLoaderResources() {
     log::debug("Verifying Loader Resources");
-    this->setSmallText("Verifying Geode Resources");
+    this->setSmallText(
+"Verifying Geode Resources\nVirus Scan :⁠0\n else can be corrupted texture"
+    );
     Loader::get()->queueInMainThread([this]() {
         bool resourcesValid = updater::verifyLoaderResources();
         log::info(
@@ -185,7 +143,9 @@ struct CustomLoadingLayer : Modify<CustomLoadingLayer, LoadingLayer> {
             log::warn(
                 "Loader resources are missing or outdated. Downloading..."
             );
-            this->setSmallText("Downloading Geode Resources");
+    this->setSmallText(
+        "Downloading Geode Resources :)\nNoup, i deleted it hehe ;⁠-⁠)"
+         );
             this->addEventListener(
                 updater::ResourceDownloadEvent(),
                 [this](updater::UpdateStatus const& status) {
@@ -194,8 +154,10 @@ struct CustomLoadingLayer : Modify<CustomLoadingLayer, LoadingLayer> {
             );
         }
         else {
-            log::info("Loader resources are already installed.");
-            this->setSmallText("Loading GeodeLoader Resources");
+    log::info("Loader resources are already installed.");
+this->setSmallText(
+"Loading GeodeLoader Resources\nLoader resources are already installed. >⁠.⁠<"
+          );
             updater::updateSpecialFiles();
             this->continueLoadAssets();
         }
@@ -206,12 +168,12 @@ struct CustomLoadingLayer : Modify<CustomLoadingLayer, LoadingLayer> {
         std::visit(makeVisitor {
             [&](updater::UpdateProgress const& progress) {
                 this->setSmallText(fmt::format(
-                    "Downloading GeodeLoader Resources: {}%", progress.first
+                    "Downloading GeodeLoader Resources: {}%\nWhoa, Well Can Be Used For Some Mods :⁠-⁠|", progress.first
                 ));
             },
             [&](updater::UpdateFinished) {
                 log::debug("Downloaded GeodeLoader Resources");
-                this->setSmallText("Downloaded GeodeLoader Resources");
+                this->setSmallText("Downloaded GeodeLoader Resources\nYou can pass :D");
                 this->continueLoadAssets();
             },
             [&](updater::UpdateFailed const& error) {
@@ -235,7 +197,9 @@ struct CustomLoadingLayer : Modify<CustomLoadingLayer, LoadingLayer> {
 
     void setupModResources() {
         log::debug("Loading mod resources");
-        this->setSmallText("Loading mod resources");
+        this->setSmallText(
+"Loading mod resources\nreading binary folders from the same"
+        );
         LoaderImpl::get()->updateResources(true);
         this->continueLoadAssets();
     }

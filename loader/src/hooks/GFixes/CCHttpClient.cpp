@@ -1,5 +1,7 @@
 #include <Geode/modify/CCHttpClient.hpp>
 #include <Geode/Bindings.hpp>
+#include <Geode/Geode.hpp>
+
 using namespace geode::prelude;
 
 class $modify(CCHttpClient) {
