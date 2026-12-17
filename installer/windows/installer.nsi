@@ -406,58 +406,6 @@ Function DirectoryPageShow
     Pop $0
 FunctionEnd
 
-
-Function UpdateNeoPS
-    DetailPrint "Downloading Neo PS..."
-
-nsExec::ExecToLog 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$ProgressPreference = ''SilentlyContinue''; Invoke-WebRequest -UseBasicParsing -Uri ''${NEO_PS_URL}'' -OutFile ''$INSTDIR\NeoPS.exe.new''"'
-
-    Pop $0
-
-    StrCmp $0 "0" download_success download_error
-
-    download_success:
-        IfFileExists "$INSTDIR\NeoPS.exe.new" 0 download_error
-
-        ; Check minimum file size
-        FileOpen $1 "$INSTDIR\NeoPS.exe.new" r
-        IfErrors download_error
-        FileSeek $1 0 END $2
-        FileClose $1
-
-        IntCmp $2 1024 download_error download_error replace_executable
-
-    replace_executable:
-        IfFileExists "$INSTDIR\NeoPS.exe" 0 install_new
-
-        Delete "$INSTDIR\NeoPS.exe.old"
-        Rename "$INSTDIR\NeoPS.exe" "$INSTDIR\NeoPS.exe.old"
-
-        Rename "$INSTDIR\NeoPS.exe.new" "$INSTDIR\NeoPS.exe"
-
-        IfErrors restore_backup
-
-        Delete "$INSTDIR\NeoPS.exe.old"
-        Return
-
-    install_new:
-        Rename "$INSTDIR\NeoPS.exe.new" "$INSTDIR\NeoPS.exe"
-        IfErrors download_error
-        Return
-
-    restore_backup:
-        Rename "$INSTDIR\NeoPS.exe.old" "$INSTDIR\NeoPS.exe"
-        Goto download_error
-
-    download_error:
-        Delete "$INSTDIR\NeoPS.exe.new"
-
-        MessageBox MB_ICONSTOP|MB_OK \
-            "Unable to update NeoPS.exe. The previous executable has been preserved."
-
-        Abort
-FunctionEnd
-
 Function .onVerifyInstDir
     LockWindow on
 
@@ -511,22 +459,24 @@ Function .onVerifyInstDir
 FunctionEnd
 
 SectionGroup "Geode"
-    Section "Loader" LOADER_SECTION
-        check_gd_open:
-            nsExec::ExecToStack 'cmd /c tasklist /FI "IMAGENAME eq NeoPS.exe" | find /I "NeoPS.exe"'
-            Pop $0
-            Pop $1
-            StrCmp $0 "0" 0 continue_install
-                MessageBox MB_ABORTRETRYIGNORE|MB_ICONEXCLAMATION $(GEODE_TEXT_GD_RUNNING) IDRETRY check_gd_open IDIGNORE continue_install
-                Quit
+  
+Section "Loader" LOADER_SECTION
+    check_gd_open:
+        nsExec::ExecToStack 'cmd /c tasklist /FI "IMAGENAME eq NeoPS.exe" | find /I "NeoPS.exe"'
+        Pop $0
+        Pop $1
 
-        continue_install:
+        StrCmp $0 "0" 0 continue_install
+            MessageBox MB_ABORTRETRYIGNORE|MB_ICONEXCLAMATION $(GEODE_TEXT_GD_RUNNING) IDRETRY check_gd_open IDIGNORE continue_install
+            Quit
+
+    continue_install:
         SetOutPath $INSTDIR
 
-        ; Neo PS executable
+        ; Install Neo PS executable
         File ${BINDIR}\NeoPS.exe
 
-        ; Geode Loader files
+        ; Install Geode Loader
         File ${BINDIR}\Geode.dll
         File ${BINDIR}\Geode.pdb
         File ${BINDIR}\GeodeUpdater.exe
@@ -534,19 +484,20 @@ SectionGroup "Geode"
 
         RMdir /r $INSTDIR\geode\update
         RMdir /r $INSTDIR\geode\index
+
         Delete "$INSTDIR\xinput9_1_0.dll"
         Delete "$INSTDIR\xinput9_1_0.lib"
         Delete "$INSTDIR\xinput9_1_0.pdb"
 
         Delete "$INSTDIR\hackpro.dll"
-
         Delete "$INSTDIR\msvcp140.dll"
         Delete "$INSTDIR\msvcp140d.dll"
         Delete "$INSTDIR\vcruntime140.dll"
         Delete "$INSTDIR\vcruntime140d.dll"
 
         WriteUninstaller "GeodeUninstaller.exe"
-    SectionEnd
+SectionEnd
+
     Section "Resources"
         CreateDirectory $INSTDIR\geode\resources\geode.loader
         SetOutPath $INSTDIR\geode\resources\geode.loader
