@@ -6,93 +6,33 @@
 #include <Geode/utils/NodeIDs.hpp>
 #include <Geode/utils/cocos.hpp>
 #include <array>
-#include <random>
+
 #include <fmt/format.h>
 #include <loader/LoaderImpl.hpp>
 #include <loader/console.hpp>
 #include <loader/updater.hpp>
 #include <variant>
 
-#include "neops/LoadingLines.hpp"
+
 using namespace geode::prelude;
 
 // Loading tips
-
-static std::vector<std::string> getLines() {
-    return {
-        "Welcome to Neo PS!",
-        "Que Quieres",
-        "Modified by Omar Studios Inc",
-        "Maxwell House is in The World",
-        "Pebbles",
-        "The SDK",
-        "Minecraft",
-        "itzkjohn :fire:",
-        "More than 61 FPS on the game",
-        "plus mod, i remember Plus GDPS...",
-        "GTA VI is Out (Bugs)",
-        "Hola Compa",
-        "Aver,Aver,Aver, como esta eso?",
-        "BEST FUTBOL GAME EVER :keydemon:",
-        "I know you, you are that player",
-        "Geode Inc",
-        "There was a time when a cube saw a spike and jumped over it.",
-        "you data has been Losed",
-        "F",
-        "Robert Has Been Renovated",
-        "Emmanuel Was Here Fixing The Server",
-        "Emmanuel",
-        "Son Hermano",
-        "Bruh",
-        "Trying to Solve your IP",
-        "Wdym",
-        "F***, i dont see you",
-        "MenuLayer has Crashed, Exiting The Game",
-        "Nothing Here yet",
-        "2.21 in middles of 2027",
-        "Neo PS",
-        "Ese,Viste el Pajarito ese en el Campo :eyes:",
-        "No te dejo entrar",
-        "Powered By PowerPoint",
-        "Give and CP only for AFK",
-        "Android TV",
-        "Oye, que vas a hacer con lo que dijiste",
-        "Ah?, espera, porque me despiertas",
-        "Nada mas vine a jugar contigo",
-        "Bro, I can't put it in Russian, sorry (⁠T⁠T⁠)",
-        "Reading your Brain",
-        "Wait, why am I here?",
-        "What do you plan to do at the 2030 World Cup?",
-        "Emmanuel Is Legend",
-        "Hehe, I know where you are >:D",
-        "Geometry Dash",
-        "Happy Birthday",
-        "Ese Pa, Dios Te Bendiga",
-        "God is watching you... (real)",
-        "oye, ya le dijiste?",
-        "Hola y adios",
-        "Quien es este tio (0_0)/--@",
-        "Mo te Desveles"
-    };
-}
+#include "LoadingLines.hpp"
+#include <random>
 
 // LoadingLayer
 class $modify(MyLoadingLayer, LoadingLayer) {
     bool init(bool refresh) {
         if (!LoadingLayer::init(refresh))
             return false;
-
         static std::mt19937 rng(std::random_device{}());
-
         auto lines = getLines();
 
         if (lines.empty())
             return true;
 
-        std::uniform_int_dis1tribution<size_t> dist(0, lines.size() - 1);
-
+        std::uniform_int_distribution<size_t> dist(0, lines.size() - 1);
         auto const& chosen = lines[dist(rng)];
-
         if (m_textArea) {
             m_textArea->setString(chosen.c_str());
         }
@@ -100,8 +40,6 @@ class $modify(MyLoadingLayer, LoadingLayer) {
         return true;
     }
 };
-
-
 // end of Tips
 struct CustomLoadingLayer : Modify<CustomLoadingLayer, LoadingLayer> {
     struct Fields {
