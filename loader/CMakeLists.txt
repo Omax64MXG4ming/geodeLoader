@@ -68,6 +68,7 @@ file(GLOB SOURCES CONFIGURE_DEPENDS
 	src/Blur/*.cpp
 	src/hooks/Geode/*.cpp
 	src/hooks/GFixes/*.cpp
+	src/hooks/InGame/*.cpp
 	src/hooks/neops/*.cpp
 	src/hooks/levels/*.cpp
 	src/hooks/modify/*.cpp
