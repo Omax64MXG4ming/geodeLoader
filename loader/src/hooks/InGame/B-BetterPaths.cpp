@@ -1,6 +1,6 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/GJPathsLayer.hpp>
-#include "SetupUI.hpp"
+#include "B-SetupUI.hpp"
 
 using namespace geode::prelude;
 
