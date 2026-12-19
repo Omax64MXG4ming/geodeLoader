@@ -16,6 +16,9 @@
         "homepage": "https://geode-sdk.org",
         "source": "https://github.com/omax64mxg4ming/geodeLoader"
     },
+	"dependencies": {
+        "geode.node-ids": ">=1.24.0-beta.1"
+    },
 		"early-load": true,
     "resources": {
         "fonts": {
