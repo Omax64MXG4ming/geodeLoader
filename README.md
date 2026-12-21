@@ -12,7 +12,7 @@
 * and Changed classes.dex values, for distinct Loader .so get
 yep 🦈🍤
 and Includes Support
-# Get Real [Goede SDK Loader](https://github.com/geode-sdk/geode/releases)
+# Get Real [Geode SDK Loader](https://github.com/geode-sdk/geode/releases)
 ## Why Geode?
 
 Unlike previous mod loaders, which merely inject the DLLs and let devs handle the rest, Geode aims to be a more comprehensive project that provides all the tools needed for creating mods in one package.
