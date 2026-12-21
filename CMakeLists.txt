@@ -222,6 +222,14 @@ FetchContent_MakeAvailable(box2d)
 
 add_library(${PROJECT_NAME} INTERFACE)
 
+CPMAddPackage("gh:ebiggers/libdeflate@1.25")
+FetchContent_MakeAvailable(libdeflate)
+
+file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS src/zopfli/*.c)
+add_library(${PROJECT_NAME} SHARED ${SOURCES})
+
+target_link_libraries(${PROJECT_NAME} libdeflate::libdeflate_static)
+
 # Rerun CMake on VERSION file change
 set_target_properties(${PROJECT_NAME} PROPERTIES CMAKE_CONFIGURE_DEPENDS VERSION)
 
