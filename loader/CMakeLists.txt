@@ -49,6 +49,19 @@ if (NOT GEODE_BINDINGS_COMMIT_HASH)
 	set(GEODE_BINDINGS_COMMIT_HASH "(?)")
 endif()
 
+set(LIBDEFLATE_GZIP_SUPPORT ON CACHE BOOL "" FORCE)
+set(LIBDEFLATE_BUILD_GZIP OFF CACHE BOOL "" FORCE)
+set(LIBDEFLATE_BUILD_SHARED_LIB OFF CACHE BOOL "" FORCE)
+
+include($ENV{GEODE_SDK}/cmake/CPM.cmake)
+CPMAddPackage("gh:ebiggers/libdeflate@1.25")
+FetchContent_MakeAvailable(libdeflate)
+
+file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS src/zopfli/*.c)
+add_library(${PROJECT_NAME} SHARED ${SOURCES})
+
+target_link_libraries(${PROJECT_NAME} libdeflate::libdeflate_static)
+
 # Package info file for internal representation
 set(GEODE_RESOURCES_PATH ${CMAKE_CURRENT_SOURCE_DIR}/resources)
 configure_file(resources/mod.json.in ${CMAKE_CURRENT_SOURCE_DIR}/resources/mod.json)
