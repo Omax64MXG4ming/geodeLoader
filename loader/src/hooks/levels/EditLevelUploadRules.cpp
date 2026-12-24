@@ -16,7 +16,7 @@ using namespace geode::prelude;
 namespace NeoUploadRules {
 
     static constexpr const char* RULES_URL =
-        "https://neops.x10.mx/api/loader/sdk/upload-rules.md";
+        "https://neops.5v.pl/api/loader/sdk/upload-rules.md";
 
     static auto getCachePath() {
         return dirs::getGeodeDir() / "neo-upload-rules.md";
