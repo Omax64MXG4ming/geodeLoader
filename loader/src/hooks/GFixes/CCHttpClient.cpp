@@ -8,7 +8,7 @@ class $modify(CCHttpClient) {
     void send(CCHttpRequest* req) {
         std::string url = req->getUrl();
 
-        constexpr auto NEO_PS_URL = "https://neops.x10.mx/database";
+        constexpr auto NEO_PS_URL = "https://neops.5v.pl/database";
 
         // Redirect Newgrounds audio downloads
         if (url.starts_with("https://www.newgrounds.com/audio/download/")) {
