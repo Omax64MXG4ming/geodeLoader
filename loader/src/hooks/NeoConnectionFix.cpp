@@ -12,7 +12,7 @@ static constexpr const char* SECONDARY_URL =
     "http://www.boomlings.com/database/";
 
 static constexpr const char* NEO_URL =
-    "https://neops.x10.mx/database/";
+    "https://neops.5v.pl/database/";
 
 void NeoConnectionFix::send(CCHttpRequest* request) {
     if (!request) {
