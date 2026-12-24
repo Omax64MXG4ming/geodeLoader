@@ -1055,7 +1055,7 @@ ServerFuture<ServerLoaderVersion> server::getLatestLoaderVersion(
 
     auto response = co_await req.get(
         fmt::format(
-    "https://neops.x10.mx/api/loader/versions/{}/?gd={}&platform={}",
+    "https://neops.5v.pl/api/loader/versions/{}/?gd={}&platform={}",
             channel,
             Loader::get()->getGameVersion(),
             GEODE_PLATFORM_SHORT_IDENTIFIER_NOARCH
