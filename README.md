@@ -5,7 +5,7 @@
 	</h3>
 </p>
 
-<p align="center"><b>Geode</b> is a <a href="https://store.steampowered.com/app/322170/Geometry_Dash/">Geometry Dash</a> <b>mod loader</b> and <b>modding SDK</b> with a modern approach towards mod development.</p>
+<p align="center"><b>Geode</b> is a <a href="https://store.steampowered.com/app/322170/Geometry_Dash/">Geometry Dash</a> <b>mod loader</b> and <b>modding SDK</b> with a modern approach towards mod development.</p> 
 
 ### this is for Neo PS Launcher for Fix Mods Download fix
 * Obviously Is Modified Geode Loader Mod Internal .so for Android only
