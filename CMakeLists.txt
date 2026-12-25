@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.21 FATAL_ERROR)
+cmake_minimum_required(VERSION 3.25 FATAL_ERROR)
 
 set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT Embedded)
 cmake_policy(SET CMP0141 NEW)
@@ -260,6 +260,202 @@ target_compile_definitions(
 if (WIN32)
 	# This allows you to compile in debug mode
 	# add_compile_definitions(_HAS_ITERATOR_DEBUGGING=0)
+	add_definitions(-D_HAS_ITERATOR_DEBUGGING=0)
+	target_compile_definitions(${PROJECT_NAME} INTERFACE _HAS_ITERATOR_DEBUGGING=0)
+
+	target_link_libraries(${PROJECT_NAME} INTERFACE delayimp ws2_32)
+	if (CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND
+		CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "GNU")
+		# target x86 on windows with clang
+		target_compile_options(${PROJECT_NAME} INTERFACE --target=x86_64-pc-windows-msvc)
+		target_link_options(${PROJECT_NAME} INTERFACE --target=x86_64-pc-windows-msvc)
+		add_compile_options(--target=x86_64-pc-windows-msvc)
+		add_link_options(--target=x86_64-pc-windows-msvc)
+	endif()
+
+	# When building debug/rwdi, lld defaults to 0 code elimination, preserving all functions in the binary
+	# This is very rarely wanted, so force /OPT:REF to eliminate unused functions
+	if (CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+		target_link_options(${PROJECT_NAME} INTERFACE "-Wl,/OPT:REF")
+	endif()
+endif()
+
+if (CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+	# force an error on a missing return type, as this is unfortunately a common mistake people make
+	target_compile_options(${PROJECT_NAME} INTERFACE -Werror=return-type)
+endif()
+
+if (GEODE_NO_PUGIXML_HEADER)
+	target_compile_definitions(${PROJECT_NAME} INTERFACE GEODE_NO_PUGIXML_HEADER=1)
+endif()
+
+# if (APPLE AND CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+# 	set_property(TARGET ${PROJECT_NAME} PROPERTY LINKER_TYPE LLD)
+# 	target_link_options(${PROJECT_NAME} INTERFACE -fuse-ld=lld)
+# endif ()
+
+# We do not support anything below SDK 23
+if (ANDROID)
+	string(REGEX MATCH "[0-9]+" ANDROID_PLATFORM_NUMBER "${ANDROID_PLATFORM}")
+	if (ANDROID_PLATFORM_NUMBER LESS 23)
+		message(FATAL_ERROR "Specified target Android SDK version is too low (${ANDROID_PLATFORM_NUMBER}), must be 23 or higher")
+	endif()
+endif()
+
+CPMAddPackage("gh:geode-sdk/result#1668d22")
+set(MAT_JSON_AS_INTERFACE ON)
+set(MAT_JSON_BUILD_IMPL ${PROJECT_IS_TOP_LEVEL})
+set(CRASHY_BUILD_IMPL ${PROJECT_IS_TOP_LEVEL})
+set(CRASHY_BUILD_DISASM ON)
+CPMAddPackage("gh:geode-sdk/json@4.1.0")
+CPMAddPackage("gh:geode-sdk/crashy@1.1.4")
+CPMAddPackage("gh:geode-sdk/nontype_functional#6d1d08c")
+CPMAddPackage("gh:fmtlib/fmt#12.2.1")
+
+# allow overriding asp / arc versions
+if (NOT DEFINED GEODE_ARC_VERSION)
+	set(GEODE_ARC_VERSION "@1.6.6" CACHE STRING "")
+endif()
+if (NOT DEFINED GEODE_ASP_VERSION)
+	set(GEODE_ASP_VERSION "@1.6.6" CACHE STRING "")
+endif()
+
+CPMAddPackage("gh:dankmeme01/asp2${GEODE_ASP_VERSION}")
+# enable all arc features in geode, but let mods do it granularly
+if (NOT PROJECT_IS_TOP_LEVEL AND NOT DEFINED ARC_FEATURE_FULL)
+	set(ARC_FEATURE_FULL OFF CACHE BOOL "" FORCE)
+endif()
+CPMAddPackage("gh:dankmeme01/arc${GEODE_ARC_VERSION}")
+
+# use unity for both arc and its dependencies,
+# they're fairly small libs so it helps a lot with compile times
+set_target_properties(asp PROPERTIES UNITY_BUILD ON UNITY_BUILD_BATCH_SIZE 64)
+set_target_properties(arc PROPERTIES UNITY_BUILD ON UNITY_BUILD_BATCH_SIZE 64)
+if (TARGET qsox)
+	set_target_properties(qsox PROPERTIES UNITY_BUILD ON UNITY_BUILD_BATCH_SIZE 64)
+endif()
+
+target_compile_definitions(${PROJECT_NAME} INTERFACE MAT_JSON_DYNAMIC=1)
+
+# this is needed for cross compilation on linux,
+# since fmtlib will fail to compile otherwise
+if (GEODE_DISABLE_FMT_CONSTEVAL)
+	message(VERBOSE "Disabling FMT_CONSTEVAL")
+	target_compile_definitions(fmt::fmt PUBLIC -DFMT_CONSTEVAL=)
+endif()
+
+# throw an error if the compiler is too old, for async we require Clang 19 and MSVC 19.44+
+if (CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+	if (CMAKE_CXX_COMPILER_VERSION VERSION_LESS "19.0")
+		message(FATAL_ERROR "Clang version is too old, 19.0 or higher required. Please update your LLVM installation.")
+	endif()
+elseif (CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+	if (CMAKE_CXX_COMPILER_VERSION VERSION_LESS "19.44")
+		message(FATAL_ERROR "MSVC version is too old, 19.44 or higher required. Please update your Visual Studio installation or install Visual Studio 2026.")
+	endif()
+endif()
+
+# Tulip hook (hooking)
+if (PROJECT_IS_TOP_LEVEL AND NOT GEODE_BUILDING_DOCS)
+	set(TULIP_LINK_SOURCE ON)
+endif()
+set(CMAKE_WARN_DEPRECATED OFF CACHE BOOL "" FORCE)
+
+# Allow users to have their own copy of TulipHook that can be overwritten with a CMake option.
+# If the option is not provided, by default just clone TulipHook with CPM and use that
+if (DEFINED ENV{GEODE_TULIPHOOK_REPO_PATH})
+	set(temp $ENV{GEODE_TULIPHOOK_REPO_PATH})
+	# this is so stupid i hate windows paths
+	string(REPLACE "\\" "/" GEODE_TULIPHOOK_REPO_PATH ${temp})
+endif()
+
+if (DEFINED GEODE_TULIPHOOK_REPO_PATH)
+	message(STATUS "Using ${GEODE_TULIPHOOK_REPO_PATH} for TulipHook")
+	add_subdirectory(${GEODE_TULIPHOOK_REPO_PATH} ${GEODE_TULIPHOOK_REPO_PATH}/build)
+else()
+	CPMAddPackage("gh:geode-sdk/TulipHook@3.1.17")
+endif()
+set(CMAKE_WARN_DEPRECATED ON CACHE BOOL "" FORCE)
+
+include(CheckCXXCompilerFlag)
+check_cxx_compiler_flag(-Wno-everything SUPPORTS_W_NO_EVERYTHING)
+if (SUPPORTS_W_NO_EVERYTHING)
+	# Silence warnings from dependencies
+	if (TARGET capstone)
+		target_compile_options(capstone PRIVATE -Wno-everything)
+	endif()
+endif()
+
+if (NOT GEODE_NO_ENTRY)
+	target_sources(${PROJECT_NAME} INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/entry.cpp)
+endif()
+
+add_subdirectory(${GEODE_BINDINGS_REPO_PATH} ${CMAKE_BINARY_DIR}/bindings)
+
+if (NOT GEODE_DISABLE_PRECOMPILED_HEADERS)
+	target_precompile_headers(GeodeBindings INTERFACE
+		"$<$<COMPILE_LANGUAGE:CXX>:${GEODE_LOADER_PATH}/include/Geode/Bindings.hpp>"
+	)
+endif()
+
+if (GEODE_SET_TARGET_AS_SYSTEM)
+	target_include_directories(GeodeBindings SYSTEM PUBLIC
+		${GEODE_LOADER_PATH}/include
+		${GEODE_LOADER_PATH}/include/Geode/cocos/include
+		${GEODE_LOADER_PATH}/include/Geode/cocos/extensions
+		${GEODE_LOADER_PATH}/include/Geode/fmod
+	)
+else()
+	target_include_directories(GeodeBindings PUBLIC
+		${GEODE_LOADER_PATH}/include
+		${GEODE_LOADER_PATH}/include/Geode/cocos/include
+		${GEODE_LOADER_PATH}/include/Geode/cocos/extensions
+		${GEODE_LOADER_PATH}/include/Geode/fmod
+	)
+endif()
+target_link_directories(GeodeBindings PUBLIC ${GEODE_LOADER_PATH}/include/link)
+target_link_libraries(GeodeBindings PUBLIC fmt::fmt TulipHookInclude mat-json std23::nontype_functional GeodeResult asp arc crashy)
+if (TARGET debase-rt)
+  debase_depends(${PROJECT_NAME} GeodeBindings)
+else()
+  target_link_libraries(${PROJECT_NAME} INTERFACE GeodeBindings)
+endif()
+
+if (NOT EXISTS ${GEODE_BIN_PATH})
+	file(MAKE_DIRECTORY ${GEODE_BIN_PATH})
+endif()
+
+if (NOT EXISTS ${GEODE_BIN_PATH}/${PROJECT_VERSION} AND EXISTS ${GEODE_BIN_PATH}/nightly/)
+	set(GEODE_LINK_NIGHTLY 1)
+endif()
+
+if (${GEODE_LINK_NIGHTLY})
+	set(GEODE_PLATFORM_BIN_PATH ${GEODE_BIN_PATH}/nightly/${GEODE_PLATFORM_BINARY})
+else()
+	set(GEODE_PLATFORM_BIN_PATH ${GEODE_BIN_PATH}/${PROJECT_VERSION}/${GEODE_PLATFORM_BINARY})
+endif()
+
+if (PROJECT_IS_TOP_LEVEL)
+	add_subdirectory(loader)
+	target_link_libraries(${PROJECT_NAME} INTERFACE geode-loader)
+	if (SUPPORTS_W_NO_EVERYTHING)
+		target_compile_options(geode-loader PRIVATE -Wno-inconsistent-missing-override)
+	endif()
+elseif (EXISTS ${GEODE_PLATFORM_BIN_PATH})
+	target_link_libraries(${PROJECT_NAME} INTERFACE "${GEODE_PLATFORM_BIN_PATH}")
+	if (NOT GEODE_DISABLE_PRECOMPILED_HEADERS)
+		target_precompile_headers(${PROJECT_NAME} INTERFACE
+			"$<$<COMPILE_LANGUAGE:CXX>:${GEODE_LOADER_PATH}/include/Geode/DefaultInclude.hpp>"
+			"$<$<COMPILE_LANGUAGE:CXX>:${GEODE_LOADER_PATH}/include/Geode/Geode.hpp>"
+			# please stop adding modify here its not here because it makes windows compilation take longer than geode 1.0 release date
+		)
+	endif()
+else()
+	message(FATAL_ERROR
+		"No valid loader binary to link to! Install pre-built binaries with `geode sdk install-binaries`, "
+		"or build Geode from source."
+	)
+endif()ompile_definitions(_HAS_ITERATOR_DEBUGGING=0)
 	add_definitions(-D_HAS_ITERATOR_DEBUGGING=0)
 	target_compile_definitions(${PROJECT_NAME} INTERFACE _HAS_ITERATOR_DEBUGGING=0)
 
