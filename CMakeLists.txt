@@ -455,7 +455,9 @@ else()
 		"No valid loader binary to link to! Install pre-built binaries with `geode sdk install-binaries`, "
 		"or build Geode from source."
 	)
-endif()ompile_definitions(_HAS_ITERATOR_DEBUGGING=0)
+endif()
+
+compile_definitions(_HAS_ITERATOR_DEBUGGING=0)
 	add_definitions(-D_HAS_ITERATOR_DEBUGGING=0)
 	target_compile_definitions(${PROJECT_NAME} INTERFACE _HAS_ITERATOR_DEBUGGING=0)
 
