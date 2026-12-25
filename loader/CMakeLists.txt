@@ -93,8 +93,6 @@ file(GLOB SOURCES CONFIGURE_DEPENDS
 	hash/hash.cpp
 )
 
-# Include modifications in Geode Loader
-list(APPEND SOURCES ${MODIFICATION_SOURCES})
 # Obj-c sources
 if ("${CMAKE_SYSTEM_NAME}" STREQUAL "iOS" OR IOS)
 	file(GLOB OBJC_SOURCES CONFIGURE_DEPENDS
@@ -160,11 +158,6 @@ if (WIN32)
 	set(SOURCES ${SOURCES} ${CMAKE_CURRENT_BINARY_DIR}/info.rc)
 endif()
 
-
-if (ANDROID)
-	CPMAddPackage("gh:geode-sdk/libunwindstack#876b46d")
-endif()
-
 add_library(${PROJECT_NAME} SHARED ${SOURCES})
 
 target_compile_features(${PROJECT_NAME} PUBLIC cxx_std_23)
@@ -210,8 +203,6 @@ endif()
 if (ANDROID)
 	# needed to define some opengl functions
 	target_link_libraries(${PROJECT_NAME} EGL)
-
-	target_link_libraries(${PROJECT_NAME} unwindstack)
 endif()
 
 target_include_directories(${PROJECT_NAME} PRIVATE
@@ -372,7 +363,7 @@ if (APPLE)
 elseif (WIN32)
 	add_subdirectory(launcher/windows)
 
-	target_link_libraries(${PROJECT_NAME} dbghelp winmm xinput)
+	target_link_libraries(${PROJECT_NAME} winmm xinput)
 
 	target_compile_definitions(${PROJECT_NAME} PUBLIC ISOLATION_AWARE_ENABLED=1)
 
