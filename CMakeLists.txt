@@ -204,7 +204,7 @@ else()
 	message(STATUS "Pre-compiled headers - ON")
 endif()
 
-include(FetchContent)
+FetchContent_MakeAvailable(box2d)
 set(BOX2D_BUILD_TESTBED OFF CACHE BOOL "" FORCE)
 set(BOX2D_BUILD_UNIT_TESTS OFF CACHE BOOL "" FORCE)
 set(BOX2D_BUILD_DOCS OFF CACHE BOOL "" FORCE)
@@ -216,8 +216,6 @@ FetchContent_Declare(
     GIT_TAG v2.4.1
     GIT_SHALLOW TRUE
 )
-
-FetchContent_MakeAvailable(box2d)
 add_library(${PROJECT_NAME} INTERFACE)
 
 # Rerun CMake on VERSION file change
@@ -229,6 +227,7 @@ set(GEODE_BIN_PATH ${CMAKE_CURRENT_SOURCE_DIR}/bin)
 set(GEODE_LOADER_PATH ${CMAKE_CURRENT_SOURCE_DIR}/loader)
 set(GEODE_ROOT_PATH ${CMAKE_CURRENT_SOURCE_DIR})
 
+include(FetchContent)
 include(cmake/Platform.cmake)
 include(cmake/GeodeFile.cmake)
 include(cmake/AIAgentDetection.cmake)
