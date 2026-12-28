@@ -26,7 +26,7 @@ using namespace geode::prelude;
 
 $on_mod(Loaded) {
     ipc::listen("ipc-test", [](matjson::Value data) -> matjson::Value {
-        return "Hello from Geode!";
+        return "Hello from Geode Loader!";
     });
 
     ipc::listen("loader-info", [](matjson::Value data) -> matjson::Value {
@@ -196,7 +196,7 @@ int geodeEntry(void* platformData) {
         }
     }
 
-    crashlog::setupHandlerPostLoad();
+    crashlog::setupPlatformHandlerPost();
 
     // delete old log files
 
